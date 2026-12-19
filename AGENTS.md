@@ -28,8 +28,8 @@
 - 엔진: UE 5.6, `E:\UE\UE_5.6`. 다른 버전(5.8, 5.9)으로 프로젝트를 열거나 변환하지 않는다.
 - 빌드: `E:\UE\UE_5.6\Engine\Build\BatchFiles\Build.bat DEEditor Win64 Development -Project="E:\Github\dynamic-eqs\DE.uproject" -WaitMutex`
 - 이 작업 사본은 부분 클론이며 sparse-checkout으로 대형 에셋 일부가 빠져 있다. git 명령이 원격에서 파일을 내려받느라 오래 걸릴 수 있다. 빠진 파일은 평가 맵이 참조하지 않으므로 전체 체크아웃을 받을 필요는 없다. 다만 Paragon 계열 에셋을 건드리는 작업은 이 사본에서 하지 않는다.
-- 오프라인 테스트: `python -m pytest experiments/project1_fixed_vs_dynamic/tests -q`. Unreal 없이 돌며 Python 쪽만 검증한다. Python 코드를 고치면 반드시 실행한다.
-- 시스템 Python 3.12에는 `schola`가 없고 체크포인트 pickle이 열리지 않는다. 실제 평가는 기존 평가를 돌린 환경에서 한다.
+- 오프라인 테스트: `.venv\Scripts\python.exe -m pytest experiments/project1_fixed_vs_dynamic/tests -q`. Unreal 없이 돌며 Python 쪽만 검증한다. Python 코드를 고치면 반드시 실행한다.
+- Python: 평가와 테스트는 저장소 루트의 `.venv`(Python 3.10, ray 2.52.1, schola 2.0.1)로 실행한다. 체크포인트는 Python 3.11 이상에서 열리지 않으므로 시스템 Python 3.12를 쓰지 않는다. 만드는 방법은 개선 문서의 작업 순서 4번에 있다.
 
 ## 4. Git
 

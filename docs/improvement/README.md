@@ -25,7 +25,7 @@
 
 ## 다음 세션 인수인계
 
-**다음 작업은 3~5번(훈련 경로 회귀 확인, Python 실행 환경, `--selftest`)이다.** 1번과 2번은 끝났다. 맵은 엔진에서 로드되지만 Python을 연결해 경기를 돌린 적은 없다. 아래 순서를 지키고, 앞 단계가 통과하기 전에는 뒤 단계로 넘어가지 않는다. 각 단계를 끝내면 위 상태 표와 이 목록을 갱신한다.
+**다음 작업은 3번과 5번(훈련 경로 회귀 확인, `--selftest`)이다.** 1·2·4번은 끝났다. 맵은 엔진에서 로드되지만 Python을 연결해 경기를 돌린 적은 없다. 아래 순서를 지키고, 앞 단계가 통과하기 전에는 뒤 단계로 넘어가지 않는다. 각 단계를 끝내면 위 상태 표와 이 목록을 갱신한다.
 
 ### 작업 순서
 
@@ -46,7 +46,12 @@
 
    평가 계약(info 키 이름, 옵션 키 이름)을 바꾸면 [run_eval.py](../../experiments/project1_fixed_vs_dynamic/run_eval.py)와 [fake_schola.py](../../experiments/project1_fixed_vs_dynamic/tests/fake_schola.py)도 함께 바꾼다.
 3. **훈련 경로 회귀 확인.** 리셋 후 거점 재할당과 소유 수 재집계는 훈련 리셋에도 적용된다. 옵션 없이 기존 방식으로 몇 에피소드를 돌려 리셋·종료가 정상인지 확인한다. `EvalMode` 옵션이 없으면 info에 평가용 키가 붙지 않아야 한다.
-4. **Python 실행 환경.** 시스템 Python 3.12에는 `schola` 패키지가 없고, `20260328_032546/best` 체크포인트의 pickle이 열리지 않는다(`TypeError: code() argument 13 must be str, not int`). 기존 평가를 돌린 환경(Docker 또는 다른 Python)을 쓰거나 [extract_weights.py](../../experiments/project1_unreal_evaluation/extract_weights.py)로 state dict를 먼저 뽑는다. 세 역할 모두 Self+Cross로 깨끗하게 로드되지 않으면 진행하지 않는다.
+4. **Python 실행 환경.** **완료(2026-12-20).** 저장소 루트의 `.venv`(git 제외)에 Python 3.10 환경을 만들었다. 체크포인트는 Python 3.10·ray 2.52.1로 저장된 cloudpickle이라 3.11 이상에서는 열리지 않는다(`TypeError: code() argument 13 must be str, not int`). 이 환경에서 세 역할 모두 Self+Cross(각 268,111 파라미터)로 누락·잉여 키 없이 로드되고 오프라인 테스트 33건이 통과한다. 재현 명령:
+   ```
+   uv venv --python 3.10 .venv
+   uv pip install --python .venv "ray[rllib]==2.52.1" torch numpy gymnasium scipy pytest ./Plugins/Schola-2.0.1/Resources/python
+   ```
+   설치된 버전은 ray 2.52.1, torch 2.14.1+cpu, numpy 2.2.6, gymnasium 1.1.1, schola 2.0.1이다. 평가 명령은 모두 `.venv\Scripts\python.exe`로 실행한다.
 5. **엔진 계약 검증.** 8개 환경으로 맵을 띄우고 `python run_eval.py --selftest`를 실행한다. 같은 시드 설정을 두 번 보내 초기 상태를 대조하고, 한 배치를 끝까지 돌려 모든 경기가 엔진의 종료 조건으로 끝나는지 본다. 실패하면 모델 비교에 들어가지 않는다. 이어서 중립화 후 3초 이상 방치한 경기에서 `cp_count_mismatch`가 0건인지 확인한다.
 6. **남은 신뢰성 작업(P0).** 통과 후 착수한다.
    - 7개 축 전달 테스트(§2): 한 축씩 −1/0/+1로 바꿔 요청 파라미터와 후보 점수 변화를 기록한다.
