@@ -8,7 +8,7 @@
 
 ## 구현 상태 (2026-12-19 갱신)
 
-아래 계획 중 코드로 옮긴 부분이다. **실험은 아직 한 경기도 실행하지 않았고, C++ 변경은 컴파일·실행 검증 전이다.**
+아래 계획 중 코드로 옮긴 부분이다. **실험은 아직 한 경기도 실행하지 않았고, C++ 변경은 컴파일·실행 검증 전이다.** 구현은 `feature-fixed-vs-dynamic-eval` 브랜치에 커밋되어 있다.
 
 | 항목 | 상태 |
 |---|---|
@@ -25,15 +25,34 @@
 
 ## 다음 세션 인수인계
 
-**첫 구현 단위는 평가용 리셋 한 번과 종료 한 번을 검증하는 통합 테스트다.** 8개 환경의 ID 순서를 일부러 섞고 같은 설정을 두 번 보내 초기 상태와 종료 스냅샷을 대조한다. 점수·종료 판정에 문제가 남으면 모델 비교에 들어가지 않는다. 아래 체크리스트는 미완료 작업이다. 배정 파일에는 실제 경기 결과가 없다.
+**다음 작업은 엔진 빌드와 `--selftest` 통과다.** 코드는 작성됐지만 한 번도 컴파일되지 않았다. 아래 순서를 지키고, 앞 단계가 통과하기 전에는 뒤 단계로 넘어가지 않는다. 각 단계를 끝내면 위 상태 표와 이 목록을 갱신한다.
 
-- [ ] **P0 · 기존 근거 정리**. 아래 표에 맞춰 README와 외부 한·영 포트폴리오의 관측표·학습 조건·결론을 함께 교정한다. 외부 사이트 소스는 이 저장소 밖에 있다. 이전 설정은 버전과 실행 기록이 있는 경우에만 별도 표로 남긴다.
-- [ ] **P0 · 평가 신뢰성**. §3의 리셋·점수·종료 검증을 먼저 추가한다. 의심 분기를 재현한 뒤 필요한 부분만 고치고 훈련 기본 동작에 대한 회귀 테스트를 둔다. §2의 7개 축 테스트에서 요청과 실제 후보 점수까지 확인한다.
-- [ ] **P1 · 비교 실행**. [기존 평가기](../../experiments/project1_unreal_evaluation/run_unreal_eval.py) 옆에 별도 실험 폴더를 사용한다. 보정 → 반복성 파일럿 → 분석 기준 동결 → 본실험 순으로 진행한다. 추론과 재학습을 분리한다.
-- [ ] **P1 · 제출 산출물**. 실험 폴더에 실행 명령과 환경 요건을 담은 README, 분석 스크립트, 실행 ID별 manifest와 §5 표, 블록별 차이 그래프, 대표 성공·실패 영상을 연결한다. 새 체크아웃에서 원자료로 표를 재생성하고 무효 경기 목록, 원자료 위치와 해시를 남긴다. 대형 로그와 빌드는 추적 대상에서 제외한다.
-- [ ] **P2 · 범위 확장**. §6의 강한 고정군과 상태 무관 재생을 먼저 검증한다. 배포 비용은 고정군의 모델 호출을 끄고 같은 장비에서 Python 추론·통신·UE EQS 시간을 따로 측정한다. 워밍업 후 스텝당 p50/p95와 초당 환경 스텝, 처리한 쿼리 수를 함께 보고한다.
+### 작업 순서
 
-**체크아웃 주의**. 작성 당시 로컬 사본은 깊이 1의 부분 체크아웃이다. 저장소 루트에서 `git rev-parse HEAD`, `git status --short`, `git sparse-checkout list`를 확인한다. 이 사본으로 UE를 열기 전 네트워크와 디스크 여유를 확인해 `git sparse-checkout disable`로 전체 파일을 받거나 필요한 맵과 플러그인 및 의존 에셋을 모두 복원한다. DE.uproject, Training_Basic2, TacticalPositioning, Schola, 세 역할 체크포인트의 실파일과 버전을 검증한다. 다른 브랜치에서는 아래 링크의 기준 커밋과 차이를 먼저 기록한다.
+1. **체크아웃 복원 확인.** 이 작업 사본은 부분 클론이다(`blob:limit=1048576`, sparse-checkout 제외 4,041개 파일, 대부분 1MB 초과 에셋). Training_Basic2.umap과 TacticalPositioning.uasset은 실파일로 존재한다. 그러나 맵이 참조하는 메시·머티리얼·애니메이션 일부가 빠져 있을 수 있다. UE를 열기 전 `git sparse-checkout list`로 제외 목록을 확인하고, 필요하면 디스크 여유(작성 시 E: 74GB)를 본 뒤 `git sparse-checkout disable`로 전체를 받는다. 누락 에셋이 있는 채로 맵을 저장하지 않는다.
+2. **C++ 빌드.** UE 5.6은 `E:\UE\UE_5.6`에 있다. Binaries와 Intermediate가 없으므로 첫 빌드는 전체 빌드다.
+   ```
+   E:\UE\UE_5.6\Engine\Build\BatchFiles\Build.bat DEEditor Win64 Development -Project="E:\Github\dynamic-eqs\DE.uproject" -WaitMutex
+   ```
+   컴파일 오류가 나올 가능성이 가장 높은 곳은 이번에 고친 12개 소스 파일이다. 특히 [DETrainer.cpp](../../Source/DE/Private/Schola/Trainers/DETrainer.cpp)의 평가용 info, [DEScholaEnvironment.cpp](../../Source/DE/Private/Schola/DEScholaEnvironment.cpp)의 옵션 파싱, [DEMatchManager.cpp](../../Source/DE/Private/Team/DEMatchManager.cpp)의 `EScoreSource`를 먼저 본다. 오류는 평가 계약(info 키 이름, 옵션 키 이름)을 바꾸지 않는 방향으로 고친다. 키를 바꾸면 [run_eval.py](../../experiments/project1_fixed_vs_dynamic/run_eval.py)와 [fake_schola.py](../../experiments/project1_fixed_vs_dynamic/tests/fake_schola.py)도 함께 바꾼다.
+3. **훈련 경로 회귀 확인.** 리셋 후 거점 재할당과 소유 수 재집계는 훈련 리셋에도 적용된다. 옵션 없이 기존 방식으로 몇 에피소드를 돌려 리셋·종료가 정상인지 확인한다. `EvalMode` 옵션이 없으면 info에 평가용 키가 붙지 않아야 한다.
+4. **Python 실행 환경.** 시스템 Python 3.12에는 `schola` 패키지가 없고, `20260328_032546/best` 체크포인트의 pickle이 열리지 않는다(`TypeError: code() argument 13 must be str, not int`). 기존 평가를 돌린 환경(Docker 또는 다른 Python)을 쓰거나 [extract_weights.py](../../experiments/project1_unreal_evaluation/extract_weights.py)로 state dict를 먼저 뽑는다. 세 역할 모두 Self+Cross로 깨끗하게 로드되지 않으면 진행하지 않는다.
+5. **엔진 계약 검증.** 8개 환경으로 맵을 띄우고 `python run_eval.py --selftest`를 실행한다. 같은 시드 설정을 두 번 보내 초기 상태를 대조하고, 한 배치를 끝까지 돌려 모든 경기가 엔진의 종료 조건으로 끝나는지 본다. 실패하면 모델 비교에 들어가지 않는다. 이어서 중립화 후 3초 이상 방치한 경기에서 `cp_count_mismatch`가 0건인지 확인한다.
+6. **남은 신뢰성 작업(P0).** 통과 후 착수한다.
+   - 7개 축 전달 테스트(§2): 한 축씩 −1/0/+1로 바꿔 요청 파라미터와 후보 점수 변화를 기록한다.
+   - 리셋 중 선행 행동 차단 검증(§3-5): `SetDifficultyTier`가 리셋 중 이동을 유발하지 않는지 본다.
+   - Cover 컨텍스트 격리(§3-7): 다른 경기장의 엄폐물이 섞이는지 검사한다.
+   - 난수 스트림 분리(§3-6): 파일럿의 H 반복 변동이 크면 수행한다. 작으면 한계로 기록하고 넘어간다.
+7. **실험 실행(P1).** 보정 24경기 → `make_mean.py` → 파일럿 96경기 → 분석 기준 동결 → 본실험 432경기 → `analyze.py`. 명령은 [실험 README](../../experiments/project1_fixed_vs_dynamic/README.md)에 있다. 파일럿에서 H 반복 변동을 보고 본실험 진행 여부를 정한다.
+8. **기존 근거 정리와 산출물(P0·P1).** 아래 표에 맞춰 외부 한·영 포트폴리오의 관측표·학습 조건·결론을 교정한다. 외부 사이트 소스는 이 저장소 밖에 있다. 저장소 README의 관측표는 이미 고쳤다. 실험이 끝나면 manifest, §5 표, 블록별 차이 그래프, 무효 경기 목록을 실험 폴더에 연결한다.
+9. **범위 확장(P2).** §6의 강한 고정군과 상태 무관 재생, 배포 비용 측정.
+
+### 알려진 위험
+
+- **미검증 가정.** 평가기는 엔진이 내보내는 info 키와 형식을 [fake_schola.py](../../experiments/project1_fixed_vs_dynamic/tests/fake_schola.py)가 흉내 낸 대로 가정한다. 실제 엔진 출력과 다르면 `--selftest`에서 드러난다. 그때는 엔진과 가짜 프로토콜 중 틀린 쪽을 고치고 오프라인 테스트를 다시 돌린다.
+- **리셋 시드·옵션의 슬롯 순서.** Schola가 `seeds[slot]`을 커넥터 순서로 적용한다는 전제로 변환했다. `--selftest`의 `SeedEffective` 대조로 확인된다.
+- **수정 전후 데이터.** 점수 누수와 리셋 재할당 수정은 훈련에도 영향을 준다. 이 커밋 이전의 학습 곡선·평가 수치와 이후 수치를 한 표에 합치지 않는다.
+- **같은 시드 ≠ 같은 궤적.** 전투 난수가 전역 스트림을 쓴다. 초기 상태만 일치한다.
 
 ### 기존 결과와 수정할 표현
 
