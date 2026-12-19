@@ -8,7 +8,7 @@
 
 ## 구현 상태 (2026-12-19 갱신)
 
-아래 계획 중 코드로 옮긴 부분이다. **실험은 아직 한 경기도 실행하지 않았고, C++ 변경은 컴파일·실행 검증 전이다.** 구현은 `feature-fixed-vs-dynamic-eval` 브랜치에 커밋되어 있다.
+아래 계획 중 코드로 옮긴 부분이다. **실험은 아직 한 경기도 실행하지 않았고, C++ 변경은 UE 5.6에서 컴파일됐지만 실행 검증 전이다.** 구현은 `feature-fixed-vs-dynamic-eval` 브랜치에 커밋되어 있다.
 
 | 항목 | 상태 |
 |---|---|
@@ -16,8 +16,8 @@
 | 중립화 후 점수 누수(§3) | 수정. 점수 지급 직전과 중립화 시점에 실제 소유자 재집계. 빌드 후 `--selftest`와 `cp_count_mismatch` 검사로 확인 필요 |
 | 리셋 후 소유 수 재집계·거점 재할당(§3-4) | 수정. 훈련 리셋에도 적용되므로 수정 전후 데이터를 합치지 않는다 |
 | 리셋 시드·옵션 전달, 슬롯→환경 ID 변환(§3-1, 2) | 반영. 오프라인 테스트 통과 |
-| EvalMode·PairId·RolePhase·OpponentTier 파싱(§3-3) | 반영. 미빌드 |
-| 종료 스냅샷, 점수 출처별 집계, 평가용 info(§3, §5) | 반영. 미빌드 |
+| EvalMode·PairId·RolePhase·OpponentTier 파싱(§3-3) | 반영. 빌드 통과, 미실행 |
+| 종료 스냅샷, 점수 출처별 집계, 평가용 info(§3, §5) | 반영. 빌드 통과, 미실행 |
 | 엄격 평가 모드: 패딩·0 대체 금지, MatchEnded만 종료로 인정(§2, §3) | 반영. 오프라인 테스트 통과 |
 | 평가기·평균 산출·분석(§2, §4, §5) | [experiments/project1_fixed_vs_dynamic](../../experiments/project1_fixed_vs_dynamic/README.md). 오프라인 테스트 33건 통과 |
 | 난수 스트림 분리, 리셋 중 선행 행동 차단 검증, Cover 컨텍스트 격리(§3-5~7) | 미착수 |
@@ -25,7 +25,7 @@
 
 ## 다음 세션 인수인계
 
-**다음 작업은 엔진 빌드와 `--selftest` 통과다.** 코드는 작성됐지만 한 번도 컴파일되지 않았다. 아래 순서를 지키고, 앞 단계가 통과하기 전에는 뒤 단계로 넘어가지 않는다. 각 단계를 끝내면 위 상태 표와 이 목록을 갱신한다.
+**다음 작업은 체크아웃 복원 확인(1번)과 `--selftest` 통과(3~5번)다.** C++ 빌드(2번)는 통과했지만 엔진에서 한 번도 실행하지 않았다. 아래 순서를 지키고, 앞 단계가 통과하기 전에는 뒤 단계로 넘어가지 않는다. 각 단계를 끝내면 위 상태 표와 이 목록을 갱신한다.
 
 ### 작업 순서
 
@@ -34,7 +34,11 @@
    ```
    E:\UE\UE_5.6\Engine\Build\BatchFiles\Build.bat DEEditor Win64 Development -Project="E:\Github\dynamic-eqs\DE.uproject" -WaitMutex
    ```
-   컴파일 오류가 나올 가능성이 가장 높은 곳은 이번에 고친 12개 소스 파일이다. 특히 [DETrainer.cpp](../../Source/DE/Private/Schola/Trainers/DETrainer.cpp)의 평가용 info, [DEScholaEnvironment.cpp](../../Source/DE/Private/Schola/DEScholaEnvironment.cpp)의 옵션 파싱, [DEMatchManager.cpp](../../Source/DE/Private/Team/DEMatchManager.cpp)의 `EScoreSource`를 먼저 본다. 오류는 평가 계약(info 키 이름, 옵션 키 이름)을 바꾸지 않는 방향으로 고친다. 키를 바꾸면 [run_eval.py](../../experiments/project1_fixed_vs_dynamic/run_eval.py)와 [fake_schola.py](../../experiments/project1_fixed_vs_dynamic/tests/fake_schola.py)도 함께 바꾼다.
+   **완료(2026-12-19).** `Result: Succeeded`, DE 모듈 전체 컴파일, 프로젝트 소스의 오류·경고 0건. 경고 63건은 모두 엔진 헤더의 C4996(폐기 예고)이며 MSVC 14.50을 쓴 탓이다(UE 5.6 권장은 14.38.33130). 로그는 `Saved/Logs/claude_build.log`.
+
+   빌드 전에 필요한 준비: `Plugins/Schola-2.0.1/Source/ThirdParty/gRPC/Win64/lib`는 `.gitignore`의 `lib/`·`*.lib` 규칙 때문에 저장소에 없다. 새 체크아웃에서는 [Schola 공식 저장소](https://github.com/GPUOpen-LibrariesAndSDKs/Schola)의 `v2.0.1` 태그(커밋 `f7e9e575`)에서 같은 경로의 `.lib` 102개를 받아 넣는다. 이 저장소의 `Win64/include`는 그 태그와 일치함을 확인했다. 없으면 컴파일 전에 `RulesError`로 실패한다.
+
+   평가 계약(info 키 이름, 옵션 키 이름)을 바꾸면 [run_eval.py](../../experiments/project1_fixed_vs_dynamic/run_eval.py)와 [fake_schola.py](../../experiments/project1_fixed_vs_dynamic/tests/fake_schola.py)도 함께 바꾼다.
 3. **훈련 경로 회귀 확인.** 리셋 후 거점 재할당과 소유 수 재집계는 훈련 리셋에도 적용된다. 옵션 없이 기존 방식으로 몇 에피소드를 돌려 리셋·종료가 정상인지 확인한다. `EvalMode` 옵션이 없으면 info에 평가용 키가 붙지 않아야 한다.
 4. **Python 실행 환경.** 시스템 Python 3.12에는 `schola` 패키지가 없고, `20260328_032546/best` 체크포인트의 pickle이 열리지 않는다(`TypeError: code() argument 13 must be str, not int`). 기존 평가를 돌린 환경(Docker 또는 다른 Python)을 쓰거나 [extract_weights.py](../../experiments/project1_unreal_evaluation/extract_weights.py)로 state dict를 먼저 뽑는다. 세 역할 모두 Self+Cross로 깨끗하게 로드되지 않으면 진행하지 않는다.
 5. **엔진 계약 검증.** 8개 환경으로 맵을 띄우고 `python run_eval.py --selftest`를 실행한다. 같은 시드 설정을 두 번 보내 초기 상태를 대조하고, 한 배치를 끝까지 돌려 모든 경기가 엔진의 종료 조건으로 끝나는지 본다. 실패하면 모델 비교에 들어가지 않는다. 이어서 중립화 후 3초 이상 방치한 경기에서 `cp_count_mismatch`가 0건인지 확인한다.
