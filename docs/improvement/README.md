@@ -25,11 +25,17 @@
 
 ## 다음 세션 인수인계
 
-**다음 작업은 체크아웃 복원 확인(1번)과 `--selftest` 통과(3~5번)다.** C++ 빌드(2번)는 통과했지만 엔진에서 한 번도 실행하지 않았다. 아래 순서를 지키고, 앞 단계가 통과하기 전에는 뒤 단계로 넘어가지 않는다. 각 단계를 끝내면 위 상태 표와 이 목록을 갱신한다.
+**다음 작업은 3~5번(훈련 경로 회귀 확인, Python 실행 환경, `--selftest`)이다.** 1번과 2번은 끝났다. 맵은 엔진에서 로드되지만 Python을 연결해 경기를 돌린 적은 없다. 아래 순서를 지키고, 앞 단계가 통과하기 전에는 뒤 단계로 넘어가지 않는다. 각 단계를 끝내면 위 상태 표와 이 목록을 갱신한다.
 
 ### 작업 순서
 
-1. **체크아웃 복원 확인.** 이 작업 사본은 부분 클론이다(`blob:limit=1048576`, sparse-checkout 제외 4,041개 파일, 대부분 1MB 초과 에셋). Training_Basic2.umap과 TacticalPositioning.uasset은 실파일로 존재한다. 그러나 맵이 참조하는 메시·머티리얼·애니메이션 일부가 빠져 있을 수 있다. UE를 열기 전 `git sparse-checkout list`로 제외 목록을 확인하고, 필요하면 디스크 여유(작성 시 E: 74GB)를 본 뒤 `git sparse-checkout disable`로 전체를 받는다. 누락 에셋이 있는 채로 맵을 저장하지 않는다.
+1. **체크아웃 복원 확인.** **완료(2026-12-20). 전체 체크아웃을 받을 필요가 없다.** 이 작업 사본은 부분 클론이고 sparse-checkout으로 추적 파일 4,041개가 디스크에 없다. 모두 `Content` 아래 `.uasset`이며 Paragon 캐릭터·오디오·FX가 대부분이다.
+   - 정적 추적: 디스크에 있는 패키지 1,951개, `Config`, `Source`, DynamicEQS 플러그인 어디에서도 빠진 파일을 참조하지 않는다. Training_Basic2에서 도달 가능한 패키지 762개는 모두 존재한다.
+   - 엔진 로드: `UnrealEditor-Cmd.exe DE.uproject /Game/Game/Maps/Training/Training_Basic2 -game -nullrhi -nosound -unattended`로 맵이 14.5초에 로드됐다. 게임 모드 `BP_TrainingGameMode_C`, 환경 8개(EnvID 0~7), 환경당 정책 에이전트 5명 등록, Schola 서버 `127.0.0.1:50051` 기동. 빠진 파일로 인한 로드 실패는 없다. Git Bash에서 실행할 때는 `MSYS_NO_PATHCONV=1`을 붙여야 `/Game/...` 경로가 깨지지 않는다.
+   - 체크아웃과 무관하게 원래 있던 경고: `DEGameMode` 생성자가 찾는 `BP_ThirdPersonCharacter`의 부모 클래스 `GameAI_ProjectCharacter`가 없음(맵은 `BP_TrainingGameMode_C`를 쓰므로 영향 없음), 저장소에 없는 `BP_FollowerAgent` 참조, 애님 블루프린트 `ABP_AssaultAgent`의 0 나누기.
+   - **맵의 실제 규칙은 `MaxMatchDuration=600`, `WinScoreThreshold=600`이다.** §5에 적힌 기본값(선취 500점, 제한 300초)과 다르다. 평가기는 런타임 값을 기록하므로 동작에는 문제가 없지만, §4의 소요 시간 환산은 실제 측정으로 다시 잡는다.
+   - Python이 연결되지 않은 약 54초 동안 Red 스크립트 에이전트의 EQS 쿼리가 3,206회 결과 없이 대체 이동으로 넘어갔다. Blue가 움직이지 않는 상태라 정상인지 판단할 수 없다. `--selftest`와 보정 단계의 `decisions.csv`에서 실패율을 확인한다.
+   - 첫 실행 시 엔진의 PythonScriptPlugin이 `Intermediate/PipInstall`에 torch 2.5.1+cu124 등을 설치한다(4.8GB, 1회).
 2. **C++ 빌드.** UE 5.6은 `E:\UE\UE_5.6`에 있다. Binaries와 Intermediate가 없으므로 첫 빌드는 전체 빌드다.
    ```
    E:\UE\UE_5.6\Engine\Build\BatchFiles\Build.bat DEEditor Win64 Development -Project="E:\Github\dynamic-eqs\DE.uproject" -WaitMutex
