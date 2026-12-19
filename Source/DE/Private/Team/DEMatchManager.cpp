@@ -164,6 +164,10 @@ void ADEMatchManager::MatchConditionTimerTick()
 
 	MatchTimer += DeltaTime;
 
+	// Pay passive income on what each team owns right now, not on a count
+	// cached at the last capture event (a point can go neutral in between).
+	RecountCapturePoints();
+
 	// ── Passive income (1 pt/s per owned capture point) ──
 	for (auto& Pair : TeamStates)
 	{
@@ -174,7 +178,7 @@ void ADEMatchManager::MatchConditionTimerTick()
 			const int32 Earned = FMath::RoundToInt(OwnedPoints * PassiveIncomeRate * DeltaTime);
 			if (Earned > 0)
 			{
-				AddTeamScore(TeamID, Earned);
+				AddTeamScoreFrom(TeamID, Earned, EScoreSource::Hold);
 			}
 		}
 	}
@@ -190,7 +194,7 @@ void ADEMatchManager::MatchConditionTimerTick()
 					TEXT("[DEMatchManager] Env %d: Team %d reached score %d (threshold %d). Ending episode."),
 					EnvID, TeamID, TeamScores[TeamID], WinScoreThreshold);
 
-				FinalWinnerTeamID = TeamID;
+				LatchMatchEnd(TEXT("ScoreThreshold"), TeamID);
 
 				StopMatchTimer();
 				OnMatchConditionMet.Broadcast(EDEMatchState::TeamWon, TeamID);
@@ -207,7 +211,7 @@ void ADEMatchManager::MatchConditionTimerTick()
 			? EDEMatchState::TeamWon
 			: EDEMatchState::TimeExpired;
 
-		FinalWinnerTeamID = LeadTeam;
+		LatchMatchEnd(TEXT("Timeout"), LeadTeam);
 
 		UE_LOG(LogTemp, Warning,
 			TEXT("[DEMatchManager] Env %d: Timeout — Scores [%d, %d], winner=%d"),
@@ -400,6 +404,16 @@ void ADEMatchManager::ResetScores()
 	TeamScores[0] = 0;
 	TeamScores[1] = 0;
 	FinalWinnerTeamID = -2;
+	for (int32 T = 0; T < 2; ++T)
+	{
+		FinalTeamScores[T] = 0;
+		for (int32 S = 0; S < static_cast<int32>(EScoreSource::Num); ++S)
+		{
+			ScoreBySource[T][S] = 0;
+		}
+	}
+	FinalMatchTime = 0.0f;
+	MatchEndReason.Reset();
 	UE_LOG(LogTemp, Log, TEXT("[DEMatchManager] Env %d: Team scores reset"), EnvID);
 }
 
@@ -410,6 +424,55 @@ void ADEMatchManager::OnScoreChanged_Widget(int32 TeamID, int32 NewScore)
 		if (UDEMatchScoreWidget* W = Cast<UDEMatchScoreWidget>(ScoreWidgetComponent->GetWidget()))
 		{
 			W->UpdateScore(TeamID, NewScore);
+		}
+	}
+}
+
+void ADEMatchManager::AddTeamScoreFrom(int32 TeamID, int32 Points, EScoreSource Source)
+{
+	if (TeamID < 0 || TeamID > 1) return;
+	// Kills and captures that land after the match ended must not move the
+	// score the evaluator reads; training keeps its existing behaviour because
+	// the terminal snapshot is latched separately.
+	if (!HasMatchEnded())
+	{
+		ScoreBySource[TeamID][static_cast<int32>(Source)] += Points;
+	}
+	AddTeamScore(TeamID, Points);
+}
+
+void ADEMatchManager::LatchMatchEnd(const TCHAR* Reason, int32 WinnerTeamID)
+{
+	FinalWinnerTeamID  = WinnerTeamID;
+	FinalTeamScores[0] = TeamScores[0];
+	FinalTeamScores[1] = TeamScores[1];
+	FinalMatchTime     = MatchTimer;
+	MatchEndReason     = Reason;
+}
+
+void ADEMatchManager::RecountCapturePoints()
+{
+	for (auto& Pair : TeamStates)
+	{
+		Pair.Value.CapturePointCount = 0;
+	}
+	for (const ADECapturePoint* CP : EnvCapturePoints)
+	{
+		if (!CP) continue;
+		if (FDETeamState* State = TeamStates.Find(CP->GetOwnership()))
+		{
+			State->CapturePointCount++;
+		}
+	}
+}
+
+void ADEMatchManager::SetFixedRolePhase(int32 Phase)
+{
+	for (const FDETeamConfiguration& Conf : TeamConfigs)
+	{
+		if (UDESquadManager* Commander = GetSquadCommander(Conf.TeamID))
+		{
+			Commander->SetFixedRolePhase(Phase);
 		}
 	}
 }
@@ -693,7 +756,7 @@ void ADEMatchManager::RegisterKill(const FDEDeathEventData& DeathEvent)
 	// Award match score to the killing team
 	if (KillerTeamID >= 0 && KillerTeamID != VictimTeamID && KillScorePoints > 0)
 	{
-		AddTeamScore(KillerTeamID, KillScorePoints);
+		AddTeamScoreFrom(KillerTeamID, KillScorePoints, EScoreSource::Kill);
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("[DEMatchManager] Env %d: Kill — Killer Team %d → Victim Team %d | Scores: [%d, %d]"),
@@ -745,6 +808,16 @@ void ADEMatchManager::ResetEnvironment()
 {
 	ResetTeams();
 	ResetCapturePoint();
+
+	// ResetTeams() zeroed the cached owner counts before the points were put
+	// back to their InitialOwner, and it re-rolled roles and spawn positions
+	// without refreshing base assignments. Both must be current before the
+	// first observation of the new episode is taken.
+	RecountCapturePoints();
+	for (const FDETeamConfiguration& Conf : TeamConfigs)
+	{
+		AssignBasesToAgents(Conf.TeamID);
+	}
 }
 
 void ADEMatchManager::OnPointCaptured(int32 PreviousTeam, int32 NewTeam)
@@ -753,24 +826,12 @@ void ADEMatchManager::OnPointCaptured(int32 PreviousTeam, int32 NewTeam)
 		EnvID, PreviousTeam, NewTeam, TeamScores[0], TeamScores[1]);
 
 	// Update CapturePointCount for both teams
-	for (auto& Pair : TeamStates)
-	{
-		Pair.Value.CapturePointCount = 0;
-	}
-	for (const ADECapturePoint* CP : EnvCapturePoints)
-	{
-		if (!CP) continue;
-		const int32 InOwner = CP->GetOwnership();
-		if (FDETeamState* State = TeamStates.Find(InOwner))
-		{
-			State->CapturePointCount++;
-		}
-	}
+	RecountCapturePoints();
 
 	// Award match score to the capturing team
 	if (NewTeam >= 0 && CaptureScorePoints > 0)
 	{
-		AddTeamScore(NewTeam, CaptureScorePoints);
+		AddTeamScoreFrom(NewTeam, CaptureScorePoints, EScoreSource::Capture);
 	}
 
 	if (!RewardCalculator || !RewardCalculator->RewardData) return;

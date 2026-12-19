@@ -111,6 +111,13 @@ public:
 	 */
 	void Reset(const TArray<ADEAgent*>& TeamAgents);
 
+	/**
+	 * Evaluation only: use a fixed role phase instead of the episode counter,
+	 * so slot i plays ClassWheel[(i + Phase) % 3]. -1 restores the round-robin.
+	 */
+	void SetFixedRolePhase(int32 Phase) { FixedRolePhase = Phase; }
+	FORCEINLINE int32 GetFixedRolePhase() const { return FixedRolePhase; }
+
 
 	//========================================
 	// Debug Accessors
@@ -147,6 +154,9 @@ protected:
 
 	/** Incremented each episode; drives round-robin class rotation */
 	int32 EpisodeCount = 0;
+
+	/** >= 0 pins the class wheel offset for evaluation; -1 = use EpisodeCount */
+	int32 FixedRolePhase = -1;
 
 	float ValidationTickCounter = 0.0f;
 

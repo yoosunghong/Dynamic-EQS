@@ -189,6 +189,41 @@ public:
 	/** Reset both team scores to 0 */
 	void ResetScores();
 
+	/** Score source, for the per-source breakdown reported to the evaluator. */
+	enum class EScoreSource : uint8 { Kill = 0, Capture = 1, Hold = 2, Num = 3 };
+
+	/** Points a team earned from one source this match. */
+	int32 GetScoreBySource(int32 TeamID, EScoreSource Source) const
+	{
+		return (TeamID >= 0 && TeamID <= 1) ? ScoreBySource[TeamID][static_cast<int32>(Source)] : 0;
+	}
+
+	/** True once the match clock has stopped on a win condition (latched until reset). */
+	bool HasMatchEnded() const { return FinalWinnerTeamID != -2; }
+
+	/** Why the match ended: "ScoreThreshold", "Timeout", or empty while in progress. */
+	const FString& GetMatchEndReason() const { return MatchEndReason; }
+
+	/** Team score latched at the moment the match ended (live score while in progress). */
+	int32 GetFinalTeamScore(int32 TeamID) const
+	{
+		if (TeamID < 0 || TeamID > 1) return 0;
+		return HasMatchEnded() ? FinalTeamScores[TeamID] : TeamScores[TeamID];
+	}
+
+	/** Match clock latched at the moment the match ended (live clock while in progress). */
+	float GetFinalMatchTime() const { return HasMatchEnded() ? FinalMatchTime : MatchTimer; }
+
+	/** Cached number of capture points a team owns (what passive income is paid on). */
+	int32 GetCachedCapturePointCount(int32 TeamID) const
+	{
+		const FDETeamState* State = TeamStates.Find(TeamID);
+		return State ? State->CapturePointCount : 0;
+	}
+
+	/** Recompute each team's cached CapturePointCount from the actual point owners. */
+	void RecountCapturePoints();
+
 
 	//========================================
 	// DECapturePoint Integration
@@ -387,6 +422,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "DEMatchManager|Training")
 	void SetOpponentDifficulty(int32 Tier);
 
+	/**
+	 * Evaluation only: pin both squad commanders to a fixed role phase so that
+	 * slot i plays [Strike, Vanguard, Support][(i + Phase) % 3] regardless of
+	 * the episode counter. Pass -1 to restore the training round-robin.
+	 */
+	void SetFixedRolePhase(int32 Phase);
+
 	/** Convenience: build an FDESquadConfig snapshot from current properties */
 	FDESquadConfig MakeSquadConfig() const;
 
@@ -460,6 +502,20 @@ protected:
 
 	/** Latched winner at match end (-2 = not ended, -1 = tie, 0/1 = team) */
 	int32 FinalWinnerTeamID = -2;
+
+	/** Per-team points by source (index = TeamID, EScoreSource) */
+	int32 ScoreBySource[2][3] = {{0, 0, 0}, {0, 0, 0}};
+
+	/** Terminal snapshot, latched when a win condition is met */
+	int32   FinalTeamScores[2] = {0, 0};
+	float   FinalMatchTime = 0.0f;
+	FString MatchEndReason;
+
+	/** Latch scores, clock and reason at the moment the match ends */
+	void LatchMatchEnd(const TCHAR* Reason, int32 WinnerTeamID);
+
+	/** AddTeamScore plus per-source bookkeeping */
+	void AddTeamScoreFrom(int32 TeamID, int32 Points, EScoreSource Source);
 
 	/** Timer handles replacing per-frame Tick */
 	FTimerHandle GameplayTimerHandle;

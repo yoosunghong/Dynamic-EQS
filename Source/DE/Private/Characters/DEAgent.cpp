@@ -705,8 +705,12 @@ void ADEAgent::PerformTacticalAction()
 
 	EQSExecutor->SetWeights(FDynamicEQSWeightParameters(CurrentEQSWeights.ToArray()));
 	TOptional<FVector> Result = EQSExecutor->ExecuteQuerySynchronous();
+	EQSQueryCount++;
+	bLastEQSQuerySucceeded = Result.IsSet();
+	LastMoveRequestResult = -1;
 	if (!Result.IsSet())
 	{
+		EQSFallbackCount++;
 		UE_LOG(LogTemp, Warning, TEXT("[DEAgent] %s: EQS query returned no result - using fallback movement (QueryTemplate=%s)"),
 			*GetName(),
 			EQSExecutor->QueryTemplate ? *EQSExecutor->QueryTemplate->GetName() : TEXT("NULL"));
@@ -726,7 +730,8 @@ void ADEAgent::PerformTacticalAction()
 		FAIMoveRequest FallbackReq(FallbackTarget);
 		FallbackReq.SetAcceptanceRadius(EQSAcceptanceRadius);
 		FallbackReq.SetUsePathfinding(true);
-		AICtrl->MoveTo(FallbackReq);
+		const EPathFollowingRequestResult::Type FallbackResult = AICtrl->MoveTo(FallbackReq);
+		LastMoveRequestResult = static_cast<int32>(FallbackResult);
 		return;
 	}
 
@@ -749,7 +754,8 @@ void ADEAgent::PerformTacticalAction()
 	FAIMoveRequest MoveReq(LastEQSTargetLocation);
 	MoveReq.SetAcceptanceRadius(EQSAcceptanceRadius);
 	MoveReq.SetUsePathfinding(true);
-	EPathFollowingRequestResult::Type MoveResult = AICtrl->MoveTo(MoveReq);
+	const EPathFollowingRequestResult::Type MoveResult = AICtrl->MoveTo(MoveReq);
+	LastMoveRequestResult = static_cast<int32>(MoveResult);
 }
 
 

@@ -42,16 +42,16 @@ Uses `FInstancedStruct` for game-logic decoupling — zero compile-time dependen
 
 ## Observation & Action
 
-**Observation (218-dim entity-centric):**
+**Observation (226-dim entity-centric per agent; 297-dim with the 71-dim global state used by the centralized critic):**
 
 | Range | Dim | Content |
 |---|---|---|
-| `[0:7]` | 7 | Self token — pos, velocity, health |
-| `[7:71]` | 64 | Ally tokens (8x8) — rel pos, health, alive, class one-hot |
-| `[71:135]` | 64 | Enemy tokens (8x8) — rel pos, health, visibility, class one-hot |
-| `[135:191]` | 56 | Capture point tokens (8x7) — rel pos, ownership, progress, assignment, value |
-| `[191:215]` | 24 | Padding masks (ally/enemy/base, 8 each) |
-| `[215:218]` | 3 | Class one-hot (strike, vanguard, support) |
+| `[0:7]` | 7 | Self token — pos, health, velocity |
+| `[7:79]` | 72 | Ally tokens (8x9) — rel pos, health, hp delta, alive, class one-hot |
+| `[79:143]` | 64 | Enemy tokens (8x8) — rel pos, health, visibility, class one-hot |
+| `[143:199]` | 56 | Capture point tokens (8x7) — rel pos, ownership, progress (currently always 0), assignment, value (currently always 0.5) |
+| `[199:223]` | 24 | Padding masks (ally/enemy/base, 8 each) |
+| `[223:226]` | 3 | Class one-hot (strike, vanguard, support) |
 
 **Action (7-dim continuous):** EQS weights in [-1, 1] — enemy/ally base proximity, cover density, enemy visibility, ally proximity, combat range, assigned base proximity.
 
@@ -62,6 +62,7 @@ Uses `FInstancedStruct` for game-logic decoupling — zero compile-time dependen
 - **Dual Value Estimation:** learnable mix coefficient blends local value (agent obs) and central value (global state)
 - **Curriculum:** auto-promotes ScriptedAI opponent tier (Basic → Standard → Aggressive) based on rolling win rate thresholds (55%, 65%)
 - **Evaluation:** `eval_live.py` runs best vs. latest checkpoints in parallel against ScriptedAI Tier 3
+- **Fixed vs. dynamic comparison:** `experiments/project1_fixed_vs_dynamic/` runs the paired H / M / D experiment specified in `docs/improvement/` (not yet executed — no results are claimed from it)
 
 ## Agent Roles & Rewards
 

@@ -166,9 +166,17 @@ void ADECapturePoint::UpdateCaptureProgress(float DeltaTime)
 			CaptureProgress = FMath::Max(0.0f, CaptureProgress - Rate * DeltaTime);
 			if (CaptureProgress <= 0.0f)
 			{
-				const int32 PreviousOwner = CurrentOwner;
 				CurrentOwner = -1; // Goes Neutral first
-				
+
+				// The previous owner no longer holds this point. No capture
+				// delegate fires here (nobody captured it), so refresh the
+				// match manager's cached per-team counts directly; otherwise
+				// passive income keeps paying for a point that is now neutral.
+				if (OwnerMatchManager.IsValid())
+				{
+					OwnerMatchManager->RecountCapturePoints();
+				}
+
 				UpdateNiagaraColor();
 			}
 		}

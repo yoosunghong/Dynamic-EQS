@@ -194,6 +194,12 @@ public:
 	FORCEINLINE bool					ConsumeNewWeights()
 	{ bool b = bWeightsDirty; bWeightsDirty = false; return b; }
 
+	/** Outcome of the most recent PerformTacticalAction(), for evaluation logging. */
+	FORCEINLINE bool	WasLastEQSQuerySuccessful() const { return bLastEQSQuerySucceeded; }
+	FORCEINLINE int32	GetLastMoveRequestResult() const  { return LastMoveRequestResult; }
+	FORCEINLINE int32	GetEQSQueryCount() const          { return EQSQueryCount; }
+	FORCEINLINE int32	GetEQSFallbackCount() const       { return EQSFallbackCount; }
+
 
 	//========================================
 	// Command Interface
@@ -463,6 +469,13 @@ protected:
 	bool bWeightsDirty = false;
 	float SpawnTime = 0.0f;
 	int32 TacticalActionCallCount = 0;
+
+	/** Evaluation bookkeeping: queries run, queries that fell back, last outcome. */
+	int32 EQSQueryCount = 0;
+	int32 EQSFallbackCount = 0;
+	bool  bLastEQSQuerySucceeded = false;
+	/** EPathFollowingRequestResult of the last MoveTo (-1 = no request issued). */
+	int32 LastMoveRequestResult = -1;
 	int32 ScriptedAIDiagCount = 0;
 	int32 TrainingAbilityDiagCount = 0;
 
