@@ -551,6 +551,12 @@ def _git(*args) -> str:
         return ""
 
 
+CODE_PATHS = (
+    "Source", "Plugins/DynamicEQS/Source", "Content/Game", "Config", "DE_Training/training",
+    "experiments/project1_fixed_vs_dynamic/run_eval.py", "experiments/project1_fixed_vs_dynamic/spec.py",
+)
+
+
 def write_manifest(out_dir: str, args, design: dict, schedule_path: str, checkpoint_dir: str,
                    mean: Optional[dict]):
     os.makedirs(out_dir, exist_ok=True)     # the manifest is written before the first RunWriter exists
@@ -560,8 +566,11 @@ def write_manifest(out_dir: str, args, design: dict, schedule_path: str, checkpo
         with open(path, encoding="utf-8") as f:
             manifest = json.load(f)
     ckpt_sha = spec.sha256_tree(os.path.join(checkpoint_dir, "policies"))
+    # What the matches depend on, as git object ids at HEAD. The commit id itself is not fixed:
+    # committing results or documents between stages must not force a new run directory.
+    code = {p: _git("rev-parse", f"HEAD:{p}") for p in CODE_PATHS}
     fixed = {
-        "git_head": _git("rev-parse", "HEAD"),
+        "code": code,
         "design_sha256": design["_sha256"],
         "schedule_sha256": spec.sha256_file(schedule_path),
         "checkpoint": os.path.relpath(checkpoint_dir, spec.REPO_ROOT).replace(os.sep, "/"),
@@ -574,13 +583,16 @@ def write_manifest(out_dir: str, args, design: dict, schedule_path: str, checkpo
         if key in manifest and manifest[key] != value:
             raise SpecError(f"{out_dir} was started with a different {key}; use a new --out directory")
     manifest.update(fixed)
-    manifest["git_dirty"] = bool(_git("status", "--short"))
+    head, dirty = _git("rev-parse", "HEAD"), bool(_git("status", "--short"))
+    manifest.setdefault("git_head", head)          # commit the run started on
+    manifest["git_dirty"] = bool(manifest.get("git_dirty")) or dirty
     if mean is not None:
         manifest["mean_sha256"] = mean["_sha256"]
         manifest["mean"] = mean["mean"]
     manifest.setdefault("sessions", []).append({
         "started": datetime.now().isoformat(timespec="seconds"),
         "stage": args.stage, "batches": args.batches, "host_port": f"{args.host}:{args.port}",
+        "git_head": head, "git_dirty": dirty,
     })
     with open(path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)
