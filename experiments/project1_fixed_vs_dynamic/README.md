@@ -23,6 +23,12 @@ the analysis and their offline tests. There are no results here yet.
   the first reset fails with "engine did not enter EvalMode".
 - The map from `design.json`, running headless with **8 environments**, Red as the
   scripted opponent (`bUseScriptedOpponent=true`, team 0), Blue policy-driven.
+- The map's mesh pack, `Content/ModularSciFi`. It is git-ignored, so a fresh
+  clone does not have it. Without it the map still loads, but there is no floor:
+  agents fall, every EQS query fails and the matches mean nothing. The evaluator
+  stops with "no floor collision" as soon as a Blue agent drops 500 uu below its
+  start height. Do not save the map from a checkout that lacks the pack — the
+  mesh references are stripped from the file.
 - Python with `torch`, `numpy`, `gymnasium` and the Schola 2.0.1 Python package,
   in an environment that can load the checkpoint in `design.json`. If the pickle
   does not load in your Python version, extract plain state dicts first with

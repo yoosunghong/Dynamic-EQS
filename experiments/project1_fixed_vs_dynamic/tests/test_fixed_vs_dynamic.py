@@ -361,6 +361,15 @@ def test_full_pipeline_offline(monkeypatch, rows, design, tmp_path):
     assert run_eval.completed_batches(out) == set(range(1, 70))
 
 
+def test_agents_falling_through_the_map_stop_the_batch(monkeypatch, rows, design, tmp_path):
+    # Seen on a checkout without the map's mesh pack: no floor, every agent falls,
+    # every EQS query fails, and the run would otherwise play out worthless matches.
+    env, _ = make_env(monkeypatch, no_floor=True)
+    manual = design["manual_vectors"]
+    with pytest.raises(run_eval.ProtocolError, match="no floor collision"):
+        run_stage(env, rows, "calibration", str(tmp_path / "run"), manual, only_batches={1})
+
+
 def test_bootstrap_recovers_a_known_effect():
     rng = np.random.default_rng(0)
     blocks = [{"block": i, "role_phase": i % 3, "mean": 10.0 + rng.normal(0, 1)} for i in range(18)]

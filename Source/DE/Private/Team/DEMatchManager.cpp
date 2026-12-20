@@ -22,6 +22,7 @@
 #include "DrawDebugHelpers.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Animation/AnimInstance.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 
 
@@ -525,7 +526,28 @@ void ADEMatchManager::ResetTeams()
 		TeamStates[TeamID].ActiveAgents.Add(Agent);
 
 		const FVector SpawnLoc = GetRandomSpawnPoint(GetTeamSpawnLocation(TeamID), SpawnRadius);
-		Agent->SetActorLocation(SpawnLoc);
+
+		// Facing and velocity must not carry over from the previous episode:
+		// the same seed has to produce the same start.
+		FRotator SpawnRot = Agent->GetActorRotation();
+		for (const FDETeamConfiguration& Conf : TeamConfigs)
+		{
+			if (Conf.TeamID == TeamID && Conf.DESpawnArea)
+			{
+				SpawnRot = Conf.DESpawnArea->GetSpawnRotation();
+				break;
+			}
+		}
+		if (UCharacterMovementComponent* MoveComp = Agent->GetCharacterMovement())
+		{
+			MoveComp->StopMovementImmediately();
+		}
+		Agent->SetActorLocationAndRotation(SpawnLoc, SpawnRot, false, nullptr, ETeleportType::TeleportPhysics);
+		if (AController* Ctrl = Agent->GetController())
+		{
+			Ctrl->StopMovement();
+			Ctrl->SetControlRotation(SpawnRot);
+		}
 		Agent->ResetCharacter();
 	}
 

@@ -315,6 +315,14 @@ def _nearest_base(obs226: np.ndarray) -> int:
     return best
 
 
+FALL_LIMIT_UU = 500.0   # the evaluation arena is flat; nothing legitimate drops this far
+
+
+def _pos_z(agent_info) -> Optional[float]:
+    pos = _floats(agent_info.get("Pos", ""))
+    return pos[2] if len(pos) == 3 else None
+
+
 def run_batch(env, brows: List[Row], policy_fn, manual, mean, writer: Optional[RunWriter],
               reference_initials: Dict[str, dict], max_steps: int = 20000) -> List[dict]:
     """
@@ -344,6 +352,7 @@ def run_batch(env, brows: List[Row], policy_fn, manual, mean, writer: Optional[R
             roles[aid] = b["role"]
 
     prev_info = {aid: info[aid] for aid in roles}
+    start_z = {aid: _pos_z(info[aid]) for aid in roles}
     last_assigned = {aid: int(info[aid]["AssignedBaseIndex"]) for aid in roles}
     last_owner_key: Dict[int, tuple] = {}
     episodes: Dict[int, dict] = {}
@@ -437,6 +446,13 @@ def run_batch(env, brows: List[Row], policy_fn, manual, mean, writer: Optional[R
         for aid, (ei, role, o226, proposed, sent) in pending.items():
             post = info.get(aid, {})
             pre = prev_info.get(aid, {})
+            # An agent far below its start height has no floor under it: the map's
+            # geometry did not load, every EQS query fails and no match can be valid.
+            z0, z1 = start_z.get(aid), _pos_z(post)
+            if z0 is not None and z1 is not None and z1 < z0 - FALL_LIMIT_UU:
+                raise ProtocolError(
+                    f"{aid}: fell {z0 - z1:.0f} uu below its start height at step {step} — the map has no "
+                    f"floor collision (are the map's mesh assets, e.g. Content/ModularSciFi, installed?)")
             alive = _truthy(pre.get("IsAlive", "true"))
             queries = int(post.get("EQSQueries", 0) or 0) - int(pre.get("EQSQueries", 0) or 0)
             fallbacks = int(post.get("EQSFallbacks", 0) or 0) - int(pre.get("EQSFallbacks", 0) or 0)

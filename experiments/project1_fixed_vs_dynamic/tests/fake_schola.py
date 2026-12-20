@@ -34,6 +34,7 @@ class FakeSimulator:
 
 class _Env:
     def __init__(self, ue_id: int):
+        self.no_floor = False        # map geometry missing: agents fall every step
         self.ue_id = ue_id
         self.eval_mode = False
         self.pair_id = ""
@@ -132,7 +133,7 @@ class _Env:
             "CPPositions": ";".join(f"{c * 100.0:.1f},0.0,0.0" for c in range(N_CP)),
             "CPCount0": str(self.owners.count(0)), "CPCount1": str(self.owners.count(1)),
             "ScoreRules": "kill=5,capture=20,hold=1.000,win=500,duration=300.0",
-            "Pos": "0.00,0.00,0.00", "Yaw": "0.000", "TeamID": "1", "SlotId": "0",
+            "Pos": f"0.00,0.00,{-980.0 * self.t if self.no_floor else 0.0:.2f}", "Yaw": "0.000", "TeamID": "1", "SlotId": "0",
             "HealthPct": "1.000000", "AssignedBaseIndex": str(self.assigned[i]),
             "IsScriptedAI": "false",
             "RecvWeights": ",".join(f"{x:.6f}" for x in self.recv[i]),
@@ -165,9 +166,11 @@ class FakeProtocol:
     """slot_to_ue: UE EnvironmentId held by each protocol slot, e.g. [3, 0, 7, 1, 6, 2, 5, 4]."""
 
     def __init__(self, slot_to_ue, *, seed_by_ue_id_bug=False, spurious_term_env=None,
-                 ignore_options=False, short_obs_agent=None):
+                 ignore_options=False, short_obs_agent=None, no_floor=False):
         self.slot_to_ue = list(slot_to_ue)
         self.envs = [_Env(ue) for ue in self.slot_to_ue]      # indexed by slot
+        for e in self.envs:
+            e.no_floor = no_floor
         self.properties = {}
         self.seed_by_ue_id_bug = seed_by_ue_id_bug
         self.spurious_term_env = spurious_term_env
