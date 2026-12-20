@@ -36,6 +36,10 @@ the analysis and their offline tests. There are no results here yet.
 
 ## Running
 
+[Crosscourt 5v5](../../tools/arena/README.md) is a separate arena. The frozen
+`design.json` and the evaluator's manifest identify `Training_Basic2`. Do not
+report Crosscourt games under that design.
+
 ```
 python run_eval.py --selftest                      # 1. engine contract check, writes nothing
 python run_eval.py --stage calibration --out runs/r1

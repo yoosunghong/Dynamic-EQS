@@ -8,6 +8,11 @@ Dynamic EQS replaces hand-tuned UE5 EQS scoring weights with values inferred by 
 
 The system connects UE5 to Ray RLlib via the Schola plugin (gRPC bridge), trains role-specific policies using **MAPPO (Multi-Agent PPO)**, and supports cloud-scale parallel training on AWS.
 
+For a 5v5 arena that works without the external ModularSciFi geometry, open
+[`Crosscourt_5v5`](Content/Game/Maps/Training/Crosscourt_5v5.umap) in UE 5.6.
+The [layout and verification guide](tools/arena/README.md) covers its eight parallel courts.
+The original training level and the fixed experiment specification are unchanged.
+
 ## Architecture
 
 ```

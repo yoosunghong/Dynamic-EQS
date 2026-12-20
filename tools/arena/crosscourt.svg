@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 860" width="1120" height="860">
+<title>Crosscourt • 5v5 arena layout</title>
+<defs><pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse"><path d="M0 80V0H80" fill="none" stroke="#405360" stroke-width="1.5"/></pattern></defs>
+<rect width="1120" height="860" fill="#101b24"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#eef5fa">
+<text x="80" y="60" font-size="34" font-weight="700">Crosscourt</text>
+<text x="1040" y="58" text-anchor="end" fill="#a9becd" font-size="18">5 vs 5   /   120 × 80 m</text>
+<g transform="translate(560 418)" text-anchor="middle" font-size="20" font-weight="700">
+<rect x="-480" y="-320" width="960" height="640" fill="#223544" stroke="#718999" stroke-width="2"/>
+<rect x="-480" y="-320" width="960" height="640" fill="url(#grid)" stroke="none" stroke-width="2"/>
+<rect x="-444" y="-68" width="72" height="136" fill="#132431" stroke="#ff7868" stroke-width="2"/>
+<text x="-408" y="7" fill="#ff7868">RED</text>
+<rect x="-480" y="-320" width="4.8" height="640" fill="#ff7868" stroke="none" stroke-width="2"/>
+<rect x="372" y="-68" width="72" height="136" fill="#132431" stroke="#54b7ff" stroke-width="2"/>
+<text x="408" y="7" fill="#54b7ff">BLUE</text>
+<rect x="475.2" y="-320" width="4.8" height="640" fill="#54b7ff" stroke="none" stroke-width="2"/>
+<rect x="-323.2" y="-68.4" width="22.4" height="144" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="-323.2" y="-72" width="22.4" height="144" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="-142.4" y="-34.8" width="24" height="76.8" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="-142.4" y="-38.4" width="24" height="76.8" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="-328.8" y="-214" width="41.6" height="41.6" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="-328.8" y="-217.6" width="41.6" height="41.6" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="-254.4" y="-123.6" width="97.6" height="22.4" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="-254.4" y="-127.2" width="97.6" height="22.4" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="-95.2" y="-121.2" width="40" height="40" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="-95.2" y="-124.8" width="40" height="40" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="-135.2" y="-255.6" width="22.4" height="73.6" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="-135.2" y="-259.2" width="22.4" height="73.6" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="-257.6" y="-275.6" width="60.8" height="19.2" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="-257.6" y="-279.2" width="60.8" height="19.2" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="-328.8" y="179.6" width="41.6" height="41.6" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="-328.8" y="176" width="41.6" height="41.6" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="-254.4" y="108.4" width="97.6" height="22.4" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="-254.4" y="104.8" width="97.6" height="22.4" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="-95.2" y="88.4" width="40" height="40" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="-95.2" y="84.8" width="40" height="40" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="-135.2" y="189.2" width="22.4" height="73.6" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="-135.2" y="185.6" width="22.4" height="73.6" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="-257.6" y="263.6" width="60.8" height="19.2" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="-257.6" y="260" width="60.8" height="19.2" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="300.8" y="-68.4" width="22.4" height="144" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="300.8" y="-72" width="22.4" height="144" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="118.4" y="-34.8" width="24" height="76.8" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="118.4" y="-38.4" width="24" height="76.8" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="287.2" y="-214" width="41.6" height="41.6" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="287.2" y="-217.6" width="41.6" height="41.6" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="156.8" y="-123.6" width="97.6" height="22.4" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="156.8" y="-127.2" width="97.6" height="22.4" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="55.2" y="-121.2" width="40" height="40" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="55.2" y="-124.8" width="40" height="40" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="112.8" y="-255.6" width="22.4" height="73.6" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="112.8" y="-259.2" width="22.4" height="73.6" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="196.8" y="-275.6" width="60.8" height="19.2" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="196.8" y="-279.2" width="60.8" height="19.2" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="287.2" y="179.6" width="41.6" height="41.6" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="287.2" y="176" width="41.6" height="41.6" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="156.8" y="108.4" width="97.6" height="22.4" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="156.8" y="104.8" width="97.6" height="22.4" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="55.2" y="88.4" width="40" height="40" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="55.2" y="84.8" width="40" height="40" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="112.8" y="189.2" width="22.4" height="73.6" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="112.8" y="185.6" width="22.4" height="73.6" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<rect x="196.8" y="263.6" width="60.8" height="19.2" fill="#13222c" stroke="none" stroke-width="2"/>
+<rect x="196.8" y="260" width="60.8" height="19.2" fill="#a5beca" stroke="#d5e5ed" stroke-width="2"/>
+<circle cx="-228" cy="0" r="40" fill="#433b2b" stroke="#ffcb63" stroke-width="3"/>
+<text x="-228" y="8" font-size="25" fill="#ffdc88">A</text>
+<circle cx="0" cy="-212" r="40" fill="#433b2b" stroke="#ffcb63" stroke-width="3"/>
+<text x="0" y="-204" font-size="25" fill="#ffdc88">B</text>
+<circle cx="0" cy="0" r="40" fill="#433b2b" stroke="#ffcb63" stroke-width="3"/>
+<text x="0" y="8" font-size="25" fill="#ffdc88">C</text>
+<circle cx="0" cy="212" r="40" fill="#433b2b" stroke="#ffcb63" stroke-width="3"/>
+<text x="0" y="220" font-size="25" fill="#ffdc88">D</text>
+<circle cx="228" cy="0" r="40" fill="#433b2b" stroke="#ffcb63" stroke-width="3"/>
+<text x="228" y="8" font-size="25" fill="#ffdc88">E</text>
+</g><g font-size="17" fill="#c1d3df">
+<circle cx="91" cy="797" r="10" fill="#433b2b" stroke="#ffcb63" stroke-width="2"/>
+<text x="116" y="803">Capture zone · 5 m radius</text>
+<rect x="366" y="787" width="22" height="20" fill="#a5beca"/>
+<text x="402" y="803">Cover</text>
+<rect x="521" y="787" width="22" height="20" fill="none" stroke="#54b7ff" stroke-width="2"/>
+<text x="558" y="803">Spawn / respawn area</text>
+<path d="M900 790v12h80v-12" stroke="#c1d3df" stroke-width="2" fill="none"/>
+<text x="992" y="803">10 m</text></g></g></svg>

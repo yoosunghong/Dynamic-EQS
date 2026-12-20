@@ -21,7 +21,8 @@
 | 리셋 시 방향·속도 초기화 | 수정(미커밋). `ResetTeams()`가 위치만 옮겨 같은 시드에서 Red의 yaw가 달랐다. 스폰 영역의 회전으로 맞추고 이동을 멈춘다. 훈련 리셋에도 적용된다 |
 | 엄격 평가 모드: 패딩·0 대체 금지, MatchEnded만 종료로 인정(§2, §3) | 반영. 오프라인 테스트 통과 |
 | 평가기·평균 산출·분석(§2, §4, §5) | [experiments/project1_fixed_vs_dynamic](../../experiments/project1_fixed_vs_dynamic/README.md). 오프라인 테스트 34건 통과 |
-| 난수 스트림 분리, 리셋 중 선행 행동 차단 검증, Cover 컨텍스트 격리(§3-5~7) | 미착수 |
+| 별도 5대5 대결 맵 [Crosscourt · Foundry](../../tools/arena/README.md) | UE 5.6 빌드 및 맵 생성 완료. 120 × 80 m 대칭 코트 8개, 각 5거점·엄폐물 24개. 산업 시설 메시와 점령·스폰 파티클 적용. 기존 충돌 배치 유지, 내비메시 경로 80개 확인. 실경기·실시간 렌더링 미검증. 원본 맵 복구와 별개 |
+| 난수 스트림 분리, 리셋 중 선행 행동 차단 검증, Cover 컨텍스트 격리(§3-5~7) | Crosscourt의 ScopedCover만 질의 소유자의 EnvID로 필터링. 기존 훈련 맵의 Cover는 그대로다. 실제 EQS 결과 격리 검증과 나머지 작업은 미착수 |
 | 7축 전달 테스트(§2), 보정·파일럿·본실험(§4), 외부 포트폴리오 교정, §6 | 미착수 |
 
 ## 다음 세션 인수인계
@@ -62,6 +63,8 @@
 **이 PC에서 주의할 것.** 다른 Unreal 프로젝트(`E:\Github\pcsp`)의 빌드가 동시에 돌면 UBT 공용 로그가 잠겨 빌드가 `IOException`으로 실패한다. 빌드 명령에 `-Log=E:\Github\dynamic-eqs\Saved\Logs\ubt.txt`를 붙인다. 다른 프로젝트의 프로세스는 종료하지 않는다.
 
 ### 작업 순서
+
+별도 대결 맵은 [Crosscourt 사용법](../../tools/arena/README.md)을 따른다. 원본 보존을 위해 새 빈 월드에서 만들었다. Foundry 외형과 입자 효과는 충돌 없이 배치했다. 체크포인트가 학습한 공간과 다르며 고정 명세의 맵을 대체하지 않는다. 기존 실험의 다음 작업은 여전히 0번이다. 이번 맵 작업에서 경기와 `--selftest`는 실행하지 않았다.
 
 1. **체크아웃 복원 확인.** **정정(2026-12-20): 맵을 돌리려면 `Content/ModularSciFi`가 필요하다.** 이 작업 사본은 부분 클론이고 sparse-checkout으로 추적 파일 4,041개가 디스크에 없다. 모두 `Content` 아래 `.uasset`이며 Paragon 캐릭터·오디오·FX가 대부분이다. 이 파일들은 받을 필요가 없다. 문제는 추적되지 않는 폴더다.
    - **`Content/ModularSciFi`가 없다.** `.gitignore`에 올라 있어 저장소에 들어 있지 않고, 이 PC의 어느 드라이브에도 없다. Training_Basic2의 StaticMeshActor 674개(바닥 `SM_Modular_Merged`, 벽 `SM_Modular_Interior_WallPart_*_Merged`, `SM_Barrel`)가 전부 이 팩의 메시를 쓴다. 팩이 없으면 맵은 오류 없이 로드되지만 바닥 충돌이 없어 에이전트가 낙하하고, 내비메시 투영이 실패해 EQS 질의가 100% 빈 결과로 끝난다. 원래 학습하던 PC에는 더 이상 접근할 수 없다. 확보 방법은 위 "이 PC에서 새로 시작"을 따른다.

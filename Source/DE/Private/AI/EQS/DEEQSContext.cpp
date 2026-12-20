@@ -437,15 +437,22 @@ void UEnvQueryContext_DECoverPoints::ProvideContext(FEnvQueryInstance& QueryInst
 		return;
 	}
 
-	// Find all actors tagged as "Cover"
-	// Note: Cover points should be placed in the level and tagged appropriately
+	// Legacy maps have shared Cover actors. Parallel arenas opt in to per-environment cover.
+	const ADEAgent* Agent = Cast<ADEAgent>(QueryOwner);
+	if (const AAIController* Controller = Cast<AAIController>(QueryOwner))
+	{
+		Agent = Cast<ADEAgent>(Controller->GetPawn());
+	}
+	const FName EnvTag = Agent
+		? FName(*FString::Printf(TEXT("CoverEnv_%d"), Agent->GetEnvID_Implementation()))
+		: NAME_None;
 	TArray<AActor*> FoundCoverPoints;
 	UGameplayStatics::GetAllActorsWithTag(World, FName("Cover"), FoundCoverPoints);
 
 	TArray<FVector> CoverPositions;
 	for (AActor* Cover : FoundCoverPoints)
 	{
-		if (Cover)
+		if (Cover && (!Cover->ActorHasTag(TEXT("ScopedCover")) || Cover->ActorHasTag(EnvTag)))
 		{
 			CoverPositions.Add(Cover->GetActorLocation());
 		}
