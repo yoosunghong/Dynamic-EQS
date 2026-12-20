@@ -1,6 +1,6 @@
 {
   "revision": "04d7d8923b6736afa71441a8af3f79c123bb6392",
-  "map": "/Game/Game/Maps/Training/Training_Basic2",
+  "map": "/Game/Game/Maps/Training/Crosscourt_5v5",
   "checkpoint": "DE_Training/training_results/20260328_032546/best",
   "order": [
     "EnemyObjectiveProximity",

@@ -11,7 +11,7 @@ The system connects UE5 to Ray RLlib via the Schola plugin (gRPC bridge), trains
 For a 5v5 arena that works without the external ModularSciFi geometry, open
 [`Crosscourt_5v5`](Content/Game/Maps/Training/Crosscourt_5v5.umap) in UE 5.6.
 The [layout and verification guide](tools/arena/README.md) covers its eight parallel courts.
-The original training level and the fixed experiment specification are unchanged.
+The original training level is unchanged. The fixed-vs-dynamic experiment now runs on this arena.
 
 ## Architecture
 

@@ -27,7 +27,7 @@ UE 5.6에서 콘텐츠 브라우저의 `/Game/Game/Maps/Training/Crosscourt_5v5`
 & E:\UE\UE_5.6\Engine\Binaries\Win64\UnrealEditor.exe "$PWD\DE.uproject" /Game/Game/Maps/Training/Crosscourt_5v5
 ```
 
-이 레벨은 새 대결용 환경이다. 원본 지오메트리 복원이나 기존 체크포인트 성능 재현을 의미하지 않는다. 고정 실험의 `design.json`은 여전히 `Training_Basic2`를 지정한다. 이 맵을 그 실험으로 기록하거나 기존 결과와 합치지 않는다.
+이 레벨은 새 대결용 환경이다. 원본 지오메트리 복원이나 기존 체크포인트 성능 재현을 의미하지 않는다. 2026-12-20부터 고정 실험의 `design.json`이 이 맵을 지정한다. 체크포인트가 학습한 맵이 아니므로 기존 학습 결과와 합치지 않는다.
 
 ## 재현
 

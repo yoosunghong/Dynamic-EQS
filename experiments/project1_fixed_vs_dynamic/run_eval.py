@@ -506,6 +506,9 @@ def run_batch(env, brows: List[Row], policy_fn, manual, mean, writer: Optional[R
 def load_policy_fn(checkpoint_dir: str):
     """Deterministic per-role forward pass. Stops if any role is not a cleanly loaded Self+Cross model."""
     import torch
+    # One observation per forward pass: intra-op threads only add contention. On a shared machine the
+    # default pool stalled the evaluator for seconds per step, long enough for Schola to time out.
+    torch.set_num_threads(1)
     train_dir = os.path.join(spec.REPO_ROOT, "DE_Training", "training")
     probe_dir = os.path.join(spec.REPO_ROOT, "experiments", "project1_attention_probe")
     for d in (train_dir, probe_dir):
@@ -626,6 +629,10 @@ def parse_batches(text: Optional[str]) -> Optional[set]:
 
 
 def main(argv=None):
+    # Redirected output uses the ANSI code page on Windows; not every wrapper log line is encodable there.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--stage", choices=spec.STAGES)
     ap.add_argument("--batches", help="e.g. 4-7 or 16,17,18 (default: every batch of the stage)")
@@ -637,6 +644,8 @@ def main(argv=None):
     ap.add_argument("--host", default="localhost")
     ap.add_argument("--port", type=int, default=50051)
     ap.add_argument("--rerun", action="store_true", help="re-run batches already recorded as complete")
+    ap.add_argument("--rpc-timeout", type=float, default=120.0,
+                    help="seconds to wait for the engine on each reset/step before stopping (default 120)")
     ap.add_argument("--selftest", action="store_true", help="reset twice, compare, play one batch; writes nothing")
     args = ap.parse_args(argv)
 
@@ -659,7 +668,7 @@ def main(argv=None):
     def connect():
         env = DEEntityCentricEnv(
             host=args.host, port=args.port, num_envs=spec.ENVS_PER_BATCH,
-            agents_per_env=AGENTS_PER_TEAM, strict_eval=True,
+            agents_per_env=AGENTS_PER_TEAM, strict_eval=True, rpc_timeout=args.rpc_timeout,
             post_reset_delay=float(os.environ.get("POST_RESET_DELAY", "4.0")),
         )
         if env.num_envs != spec.ENVS_PER_BATCH:

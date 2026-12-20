@@ -370,6 +370,58 @@ def test_agents_falling_through_the_map_stop_the_batch(monkeypatch, rows, design
         run_stage(env, rows, "calibration", str(tmp_path / "run"), manual, only_batches={1})
 
 
+class _Stub:
+    """Stands in for Schola's GymServiceStub: fails like gRPC does when a deadline passes."""
+
+    def __init__(self):
+        self.timeouts = []
+
+    def UpdateState(self, request, timeout=None):
+        self.timeouts.append(timeout)
+        if request == "hang":
+            class Deadline(Exception):
+                def code(self):
+                    return type("C", (), {"name": "DEADLINE_EXCEEDED"})()
+            raise Deadline()
+        if request == "down":
+            class Down(Exception):
+                def code(self):
+                    return type("C", (), {"name": "UNAVAILABLE"})()
+            raise Down()
+        return "state"
+
+
+def test_engine_that_stops_answering_raises_instead_of_blocking():
+    # Seen for real: Schola marked the connector as timed out, stopped stepping,
+    # and the evaluator sat in UpdateState for seven hours.
+    stub = _Stub()
+    env_wrapper.bound_rpc(stub, 120.0)
+    assert stub.UpdateState("step") == "state"
+    assert stub.timeouts == [120.0]
+    with pytest.raises(env_wrapper.EngineTimeout, match="did not answer within 120s"):
+        stub.UpdateState("hang")
+    with pytest.raises(Exception) as other:          # other gRPC failures pass through untouched
+        stub.UpdateState("down")
+    assert not isinstance(other.value, env_wrapper.EngineTimeout)
+
+
+def test_deadline_is_opt_in(monkeypatch):
+    # Training connects without rpc_timeout and must keep Schola's own call behaviour.
+    proto = FakeProtocol(SHUFFLED)
+    proto.gym_stub = _Stub()
+    plain = proto.gym_stub.UpdateState
+    monkeypatch.setattr(env_wrapper, "SCHOLA_AVAILABLE", True)
+    monkeypatch.setattr(env_wrapper, "gRPCProtocol", lambda url, port: proto, raising=False)
+    monkeypatch.setattr(env_wrapper, "UnrealEditor", FakeSimulator, raising=False)
+    monkeypatch.setattr(env_wrapper, "AutoresetMode", type("A", (), {"DISABLED": 0}), raising=False)
+    kw = dict(num_envs=8, agents_per_env=5, post_reset_delay=0.0, definition_retry_delay=0.0)
+    env_wrapper.DEEntityCentricEnv(**kw)
+    assert proto.gym_stub.UpdateState == plain
+    env_wrapper.DEEntityCentricEnv(rpc_timeout=30.0, strict_eval=True, **kw)
+    proto.gym_stub.UpdateState("step")
+    assert proto.gym_stub.timeouts == [30.0]
+
+
 def test_bootstrap_recovers_a_known_effect():
     rng = np.random.default_rng(0)
     blocks = [{"block": i, "role_phase": i % 3, "mean": 10.0 + rng.normal(0, 1)} for i in range(18)]

@@ -2,13 +2,13 @@
 
 [실험 명세](design.json) · [경기 배정표](schedule.csv) · [포트폴리오 점검](portfolio-review.ko.md) · [Attention 비교 집계](eqs_metrics.csv)
 
-2026.12.19 | [검토한 소스 04d7d89](https://github.com/yoosunghong/Dynamic-EQS/tree/04d7d8923b6736afa71441a8af3f79c123bb6392) | UE 5.6 · Schola 2.0.1 · Training_Basic2
+2026.12.19 | [검토한 소스 04d7d89](https://github.com/yoosunghong/Dynamic-EQS/tree/04d7d8923b6736afa71441a8af3f79c123bb6392) | UE 5.6 · Schola 2.0.1 · Crosscourt_5v5(2026-12-20 변경, 원래 Training_Basic2)
 
 코드와 에셋 이름을 점검하고 경기 배정표를 오프라인 검증했다. 엔진 변경과 실험 실행은 아직 계획 단계다. JSON과 CSV는 새 평가기가 읽을 명세다.
 
 ## 구현 상태 (2026-12-20 갱신)
 
-아래 계획 중 코드로 옮긴 부분이다. **실험은 아직 한 경기도 유효하게 실행하지 못했다. `--selftest`는 리셋 대조까지 통과했지만, 이 작업 사본에 맵의 메시 팩 `Content/ModularSciFi`가 없어 경기 진행 단계에서 막혔다(작업 순서 5번).** 구현은 `feature-fixed-vs-dynamic-eval` 브랜치에 커밋되어 있다.
+아래 계획 중 코드로 옮긴 부분이다. **평가 맵은 2026-12-20에 Crosscourt_5v5로 바꿨다(사용자 결정). 이 맵에서 `--selftest`가 통과했다. 보정·파일럿·본실험은 아직 한 경기도 실행하지 않았다.** 구현은 `feature-fixed-vs-dynamic-eval` 브랜치에 있다.
 
 | 항목 | 상태 |
 |---|---|
@@ -17,19 +17,42 @@
 | 리셋 후 소유 수 재집계·거점 재할당(§3-4) | 수정. 훈련 리셋에도 적용되므로 수정 전후 데이터를 합치지 않는다 |
 | 리셋 시드·옵션 전달, 슬롯→환경 ID 변환(§3-1, 2) | 반영. 오프라인 테스트 통과 |
 | EvalMode·PairId·RolePhase·OpponentTier 파싱(§3-3) | 반영. `--selftest`의 리셋 대조 통과(8개 환경, 리셋 2회) |
-| 종료 스냅샷, 점수 출처별 집계, 평가용 info(§3, §5) | 반영. 빌드 통과. 경기 종료 경로는 미검증 |
-| 리셋 시 방향·속도 초기화 | 수정(미커밋). `ResetTeams()`가 위치만 옮겨 같은 시드에서 Red의 yaw가 달랐다. 스폰 영역의 회전으로 맞추고 이동을 멈춘다. 훈련 리셋에도 적용된다 |
+| 종료 스냅샷, 점수 출처별 집계, 평가용 info(§3, §5) | 반영. Crosscourt `--selftest`에서 8경기가 `MatchEnded`로 끝나 평가기에 도달 |
+| 리셋 시 방향·속도 초기화 | 수정. `ResetTeams()`가 위치만 옮겨 같은 시드에서 Red의 yaw가 달랐다. 스폰 영역의 회전으로 맞추고 이동을 멈춘다. 훈련 리셋에도 적용된다 |
 | 엄격 평가 모드: 패딩·0 대체 금지, MatchEnded만 종료로 인정(§2, §3) | 반영. 오프라인 테스트 통과 |
-| 평가기·평균 산출·분석(§2, §4, §5) | [experiments/project1_fixed_vs_dynamic](../../experiments/project1_fixed_vs_dynamic/README.md). 오프라인 테스트 34건 통과 |
-| 별도 5대5 대결 맵 [Crosscourt · Foundry](../../tools/arena/README.md) | UE 5.6 빌드 및 맵 생성 완료. 120 × 80 m 대칭 코트 8개, 각 5거점·엄폐물 24개. 산업 시설 메시와 점령·스폰 파티클 적용. 기존 충돌 배치 유지, 내비메시 경로 80개 확인. 실경기·실시간 렌더링 미검증. 원본 맵 복구와 별개 |
+| 평가기·평균 산출·분석(§2, §4, §5) | [experiments/project1_fixed_vs_dynamic](../../experiments/project1_fixed_vs_dynamic/README.md). 오프라인 테스트 36건 통과 |
+| 평가 맵 [Crosscourt · Foundry](../../tools/arena/README.md) | **실험 맵으로 채택(2026-12-20).** 120 × 80 m 대칭 코트 8개, 각 5거점·엄폐물 24개, 300초·600점. 메시 312개 해석, 내비메시 경로 80개 확인, `--selftest` 통과. 체크포인트가 학습한 맵이 아니다. 실시간 렌더링은 미검증 |
 | 난수 스트림 분리, 리셋 중 선행 행동 차단 검증, Cover 컨텍스트 격리(§3-5~7) | Crosscourt의 ScopedCover만 질의 소유자의 EnvID로 필터링. 기존 훈련 맵의 Cover는 그대로다. 실제 EQS 결과 격리 검증과 나머지 작업은 미착수 |
 | 7축 전달 테스트(§2), 보정·파일럿·본실험(§4), 외부 포트폴리오 교정, §6 | 미착수 |
 
 ## 다음 세션 인수인계
 
-**다음 세션은 바로 아래 "이 PC에서 새로 시작"의 0번부터 한다.** 지금 막힌 곳은 5번(`--selftest`)이고, 원인은 맵의 지오메트리(`Content/ModularSciFi`)가 없다는 것이다. 2·4번은 끝났고 1번은 결론을 정정했다. 지오메트리를 확보한 뒤 5번을 다시 돌리고 3번으로 간다. 아래 순서를 지키고, 앞 단계가 통과하기 전에는 뒤 단계로 넘어가지 않는다. 각 단계를 끝내면 위 상태 표와 이 목록을 갱신한다.
+**다음 할 일은 작업 순서 3번(훈련 경로 회귀 확인)과 6번(남은 신뢰성 작업)이고, 그 뒤가 7번(보정 24경기)이다.** 1·2·4·5번은 끝났다. 아래 "평가 맵 변경"을 먼저 읽는다.
 
-### 이 PC에서 새로 시작 (2026-12-20 결정)
+### 평가 맵을 Crosscourt_5v5로 변경 (2026-12-20 결정)
+
+사용자 결정으로 실험 맵을 Training_Basic2에서 [Crosscourt_5v5](../../tools/arena/README.md)로 바꿨다. Training_Basic2는 `Content/ModularSciFi`가 없어 이 PC에서 돌릴 수 없고, 그 복구 작업(아래 "이 PC에서 새로 시작"의 0번)은 하지 않는다.
+
+- **명세 변경.** [design.json](design.json)의 `map`만 `/Game/Game/Maps/Training/Crosscourt_5v5`로 바꿨다. 군, 경기 수, 시드, 배정표, 분석 기준은 그대로다. 변경 시점에 보정·파일럿·본실험 경기는 한 건도 없었으므로 결과를 본 뒤의 변경이 아니다. manifest의 `design_sha256`은 이 변경 이후 값으로 기록된다.
+- **결론의 범위.** 체크포인트는 Training_Basic2에서 학습했다. Crosscourt는 크기·엄폐물 배치·동선이 다르므로 이 실험은 "학습하지 않은 맵에서의 H·M·D 비교"다. 세 군이 같은 맵·같은 시드로 겨루므로 군 사이 비교는 성립하지만, 학습 환경에서의 성능이나 기존 학습 로그의 수치와는 비교하지 않는다. 문서와 산출물에 이 한정을 적는다. 재학습 여부는 파일럿 결과를 보고 사용자가 정한다.
+- **규칙.** 맵의 `BP_MatchManager` 8개는 `MaxMatchDuration=300`, `WinScoreThreshold=600`이다. 제한시간을 따로 고칠 필요가 없다.
+- **실행.** `DefaultEngine.ini`의 시작 맵은 Training_Basic2 그대로이므로 맵 경로를 명시해 띄운다.
+  ```
+  UnrealEditor-Cmd.exe E:/Github/dynamic-eqs/DE.uproject /Game/Game/Maps/Training/Crosscourt_5v5 -game -nullrhi -nosound -notexturestreaming -nopause -unattended -nosplash -abslog=<로그>
+  ```
+  로그에 `Running Server on`이 나온 뒤 `experiments/project1_fixed_vs_dynamic`에서 `..\..\.venv\Scripts\python.exe -u run_eval.py --selftest`를 실행한다. Git Bash에서는 `/Game/...`이 경로로 바뀌지 않게 `MSYS_NO_PATHCONV=1`을 붙인다.
+- **`--selftest` 통과(2026-12-20).** 슬롯→환경 대응, 리셋 2회의 초기 상태 대조, 8경기 진행. 8경기 모두 `ScoreThreshold`로 끝났고 무효 종료는 0건이다. Red:Blue 점수는 477:601, 301:600, 602:547, 485:602, 601:412, 600:244, 590:601, 397:621, 경기 시간은 177~282초다. 낙하 감지는 걸리지 않았다. Training_Basic2에서 종료 신호가 평가기에 닿지 않았던 문제는 재현되지 않았다(바닥이 없어 전원 낙하한 탓으로 본다. 직접 확인한 것은 아니다).
+- **통과시키려고 고친 평가기 문제 두 가지.** 맵과 무관하다.
+  - 정책 추론을 torch 스레드 1개로 고정했다. 기본 스레드 풀에서는 다른 프로그램과 CPU를 나눠 쓸 때 스텝 사이가 5~27초씩 벌어져 Schola가 시간 초과(`Gym Connector Timed out`)로 연결을 끊었다. 300스텝 추론이 1스레드 34초, 기본 6스레드 80초 초과였다.
+  - 출력을 파일로 돌리면 cp949로 인코딩되어 래퍼의 로그 한 줄(`—` 포함)에서 `UnicodeEncodeError`로 죽었다. `main()`에서 stdout·stderr를 UTF-8로 바꾼다.
+- **gRPC 호출 제한시간(2026-12-20 추가).** 평가기는 리셋·스텝 호출마다 제한시간을 건다(`--rpc-timeout`, 기본 120초). 엔진이 그 안에 답하지 않으면 `EngineTimeout`으로 멈춘다. 래퍼의 `rpc_timeout` 옵션이며 기본값은 없음이라 훈련 경로는 그대로다. 실제 엔진에 0.001초로 걸어 gRPC의 `DEADLINE_EXCEEDED`가 `EngineTimeout`으로 바뀌는 것을 확인했고, 기본값으로 `--selftest`를 다시 돌려 통과했다.
+- **같은 시드라도 경기 결과는 같지 않다.** 같은 설정의 `--selftest`를 두 번 돌렸을 때 초기 상태는 일치했지만 최종 점수는 달랐다(두 번째 실행 Red:Blue 600:310, 487:602, 600:448, 402:600, 392:601, 606:371, 463:602, 603:508). 시드는 초기 배치만 고정한다. 반복 변동의 크기는 파일럿의 H 반복으로 재고, 크면 6번의 난수 스트림 분리를 한다.
+- **남은 위험.** CPU를 많이 쓰는 다른 프로그램이 돌면 Schola 시간 초과가 다시 날 수 있다. 본실험 중에는 닫아 둔다. 이 경우 평가기는 이제 무한 대기하지 않고 제한시간 뒤 멈춘다.
+- **Cover 격리.** Crosscourt의 엄폐물은 `ScopedCover`·`CoverEnv_<번호>` 태그로 질의 소유자의 환경만 쓰도록 걸러진다(`DEEQSContext.cpp`). 실제 EQS 결과로 격리를 확인하는 일은 6번에 남아 있다.
+
+### 이 PC에서 새로 시작 (2026-12-20 결정, Training_Basic2 기준 · 보류)
+
+**평가 맵을 Crosscourt_5v5로 바꾸면서 이 절의 0번과 "그다음 순서"는 하지 않는다.** Training_Basic2를 다시 쓰기로 할 때를 위해 남긴다. "이 PC의 상태" 표와 UBT 주의 사항은 유효하다.
 
 원래 학습하던 PC에는 더 이상 접근할 수 없다. 이 PC(`E:\Github\dynamic-eqs`)가 유일한 작업 환경이고, 여기 없는 것은 다시 구하거나 다시 만들어야 한다.
 
@@ -37,7 +60,7 @@
 |---|---|
 | 엔진·빌드 | UE 5.6(`E:\UE\UE_5.6`), `DEEditor Win64 Development` 빌드 성공. Schola gRPC lib 설치됨 |
 | Python | `.venv`(3.10, ray 2.52.1). 체크포인트 `DE_Training/training_results/20260328_032546/best`의 세 역할 정책 로드 확인 |
-| 평가기 | 오프라인 테스트 34건 통과. `--selftest`는 리셋 대조까지 통과 |
+| 평가기 | 오프라인 테스트 36건 통과. `--selftest`는 Crosscourt_5v5에서 통과 |
 | 맵 파일 | `Training_Basic2.umap` 원본 그대로. 액터 배치(StaticMeshActor 674개의 위치·회전·스케일)와 저장된 내비메시(타일 11,520개)가 들어 있다 |
 | **맵 지오메트리** | **없음.** `Content/ModularSciFi`의 메시가 없어 바닥·벽·장애물의 형상과 충돌이 없다 |
 | 원래 학습 환경 | 복구 불가. 학습 로그와 체크포인트는 저장소에 있는 것만 남았다 |
@@ -64,7 +87,7 @@
 
 ### 작업 순서
 
-별도 대결 맵은 [Crosscourt 사용법](../../tools/arena/README.md)을 따른다. 원본 보존을 위해 새 빈 월드에서 만들었다. Foundry 외형과 입자 효과는 충돌 없이 배치했다. 체크포인트가 학습한 공간과 다르며 고정 명세의 맵을 대체하지 않는다. 기존 실험의 다음 작업은 여전히 0번이다. 이번 맵 작업에서 경기와 `--selftest`는 실행하지 않았다.
+아래 1·5번의 Training_Basic2 관련 기록은 맵을 바꾸기 전의 것이다. 현재 평가 맵은 Crosscourt_5v5이고 실행 방법과 통과 기록은 위 "평가 맵을 Crosscourt_5v5로 변경"에 있다.
 
 1. **체크아웃 복원 확인.** **정정(2026-12-20): 맵을 돌리려면 `Content/ModularSciFi`가 필요하다.** 이 작업 사본은 부분 클론이고 sparse-checkout으로 추적 파일 4,041개가 디스크에 없다. 모두 `Content` 아래 `.uasset`이며 Paragon 캐릭터·오디오·FX가 대부분이다. 이 파일들은 받을 필요가 없다. 문제는 추적되지 않는 폴더다.
    - **`Content/ModularSciFi`가 없다.** `.gitignore`에 올라 있어 저장소에 들어 있지 않고, 이 PC의 어느 드라이브에도 없다. Training_Basic2의 StaticMeshActor 674개(바닥 `SM_Modular_Merged`, 벽 `SM_Modular_Interior_WallPart_*_Merged`, `SM_Barrel`)가 전부 이 팩의 메시를 쓴다. 팩이 없으면 맵은 오류 없이 로드되지만 바닥 충돌이 없어 에이전트가 낙하하고, 내비메시 투영이 실패해 EQS 질의가 100% 빈 결과로 끝난다. 원래 학습하던 PC에는 더 이상 접근할 수 없다. 확보 방법은 위 "이 PC에서 새로 시작"을 따른다.
@@ -93,12 +116,14 @@
    설치된 버전은 ray 2.52.1, torch 2.14.1+cpu, numpy 2.2.6, gymnasium 1.1.1, schola 2.0.1이다. 평가 명령은 모두 `.venv\Scripts\python.exe`로 실행한다.
 5. **엔진 계약 검증.** 8개 환경으로 맵을 띄우고 `python run_eval.py --selftest`를 실행한다. 같은 시드 설정을 두 번 보내 초기 상태를 대조하고, 한 배치를 끝까지 돌려 모든 경기가 엔진의 종료 조건으로 끝나는지 본다. 실패하면 모델 비교에 들어가지 않는다. 이어서 중립화 후 3초 이상 방치한 경기에서 `cp_count_mismatch`가 0건인지 확인한다.
 
-   **미통과(2026-12-20). `Content/ModularSciFi`가 없어 막혀 있다.** 실행한 내용은 다음과 같다. 헤드리스 실행 명령은 1번 항목에 있다.
+   **통과(2026-12-20, Crosscourt_5v5).** 기록은 위 "평가 맵을 Crosscourt_5v5로 변경"에 있다. 아래는 Training_Basic2에서의 이전 시도다.
+
+   Training_Basic2에서는 미통과(2026-12-20). `Content/ModularSciFi`가 없어 막혔다. 실행한 내용은 다음과 같다. 헤드리스 실행 명령은 1번 항목에 있다.
    - 통과: 접속, 슬롯→환경 ID 대응(0~7 일치), 리셋 2회의 초기 상태 검증(EvalMode, 시드, 역할 배치, 상대 등급, 로스터).
    - 발견해 고친 것: 같은 설정으로 두 번 리셋했을 때 Red 5명의 yaw가 최대 112° 달랐다. `ADEMatchManager::ResetTeams()`가 위치만 옮기고 회전·속도를 두었기 때문이다. 스폰 영역의 회전으로 맞추고 이동을 멈추게 했다. 다시 돌린 리셋 대조는 통과했다.
    - 실패: 경기 진행. 바닥이 없어 전원 낙하했고 EQS 질의 49,858회가 모두 실패했다. 8경기가 0:0 타임아웃으로 끝났는데(제한시간을 300초로 바꾼 맵으로 실행, 실시간 468초) 평가기는 종료 신호를 받지 못한 채 계속 스텝했고, 엔진이 응답을 멈춘 뒤 gRPC 호출에서 무한 대기했다. 이 실행의 점수와 종료 동작은 맵이 깨진 상태의 것이므로 근거로 쓰지 않는다.
    - 미해결: 경기 종료 뒤 `MatchEnded`가 평가기에 닿지 않은 원인. 바닥이 있는 맵에서 다시 확인한다. `ADETrainer::ComputeStatus()`는 에이전트가 죽어 있으면 경기 종료 여부를 보기 전에 `Running`을 돌려준다.
-   - 평가기 보강: Blue 에이전트가 시작 높이보다 500uu 넘게 내려가면 `run_batch`가 즉시 `ProtocolError`로 멈춘다(바닥 없는 맵을 몇 스텝 안에 잡아낸다). gRPC 호출 자체의 제한시간은 아직 없다.
+   - 평가기 보강: Blue 에이전트가 시작 높이보다 500uu 넘게 내려가면 `run_batch`가 즉시 `ProtocolError`로 멈춘다(바닥 없는 맵을 몇 스텝 안에 잡아낸다). gRPC 호출 제한시간은 이후 추가했다(위 "평가 맵 변경" 절).
 6. **남은 신뢰성 작업(P0).** 통과 후 착수한다.
    - 7개 축 전달 테스트(§2): 한 축씩 −1/0/+1로 바꿔 요청 파라미터와 후보 점수 변화를 기록한다.
    - 리셋 중 선행 행동 차단 검증(§3-5): `SetDifficultyTier`가 리셋 중 이동을 유발하지 않는지 본다.

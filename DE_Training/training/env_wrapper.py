@@ -40,6 +40,33 @@ except ImportError:
     class MultiAgentEnv:
         pass
 
+
+class EngineTimeout(RuntimeError):
+    """The engine did not answer a gRPC call within the configured deadline."""
+
+
+def bound_rpc(stub, timeout: float) -> None:
+    """
+    Give every UpdateState call on a Schola gym stub a deadline. Schola sends resets and steps
+    without one, so an engine that stops stepping leaves the caller blocked forever.
+    """
+    inner = stub.UpdateState
+
+    def update_state(request, *args, **kwargs):
+        kwargs.setdefault("timeout", timeout)
+        try:
+            return inner(request, *args, **kwargs)
+        except Exception as e:
+            code = getattr(e, "code", None)
+            name = getattr(code() if callable(code) else None, "name", "")
+            if name == "DEADLINE_EXCEEDED":
+                raise EngineTimeout(
+                    f"engine did not answer within {timeout:g}s — it stopped stepping "
+                    f"(crashed, paused, or Schola marked the connector as timed out)") from e
+            raise
+
+    stub.UpdateState = update_state
+
 try:
     from schola.core.protocols.protobuf.gRPC import gRPCProtocol
     from schola.core.simulators.unreal.editor import UnrealEditor
@@ -116,6 +143,9 @@ class DEEntityCentricEnv(MultiAgentEnv):
         # Python-side forced truncations (both make a match invalid, not ended).
         self.spurious_terms: Dict[int, int] = {}
         self.python_truncated: set = set()
+        # Deadline in seconds for each reset/step call. None (default) keeps Schola's
+        # behaviour of waiting forever; the evaluator sets it.
+        self._rpc_timeout: Optional[float] = kwargs.get("rpc_timeout")
 
         print(f"[DEEntityCentricEnv] Connecting to {host}:{port}  "
               f"num_envs={self.num_envs}")
@@ -125,6 +155,8 @@ class DEEntityCentricEnv(MultiAgentEnv):
             self._protocol = gRPCProtocol(url=host, port=port)
             self._simulator = UnrealEditor()
             self._protocol.start()
+            if self._rpc_timeout is not None and getattr(self._protocol, "gym_stub", None) is not None:
+                bound_rpc(self._protocol.gym_stub, float(self._rpc_timeout))
             self._simulator.start(self._protocol.properties)
             self._protocol.send_startup_msg(auto_reset_type=AutoresetMode.DISABLED)
 

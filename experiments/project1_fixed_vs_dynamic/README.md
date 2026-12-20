@@ -23,12 +23,16 @@ the analysis and their offline tests. There are no results here yet.
   the first reset fails with "engine did not enter EvalMode".
 - The map from `design.json`, running headless with **8 environments**, Red as the
   scripted opponent (`bUseScriptedOpponent=true`, team 0), Blue policy-driven.
-- The map's mesh pack, `Content/ModularSciFi`. It is git-ignored, so a fresh
-  clone does not have it. Without it the map still loads, but there is no floor:
-  agents fall, every EQS query fails and the matches mean nothing. The evaluator
-  stops with "no floor collision" as soon as a Blue agent drops 500 uu below its
-  start height. Do not save the map from a checkout that lacks the pack — the
-  mesh references are stripped from the file.
+- The map is `Crosscourt_5v5` (see [tools/arena](../../tools/arena/README.md)); all of
+  its meshes are in the repository. The project's startup map is still
+  `Training_Basic2`, which has no floor on a checkout without the git-ignored
+  `Content/ModularSciFi` pack, so pass the map path explicitly when launching.
+  The evaluator stops with "no floor collision" if a Blue agent drops 500 uu
+  below its start height.
+- Every reset and step call has a deadline (`--rpc-timeout`, default 120 s). If the
+  engine stops answering, the run stops with `EngineTimeout` instead of waiting forever.
+- A machine that is not busy. Policy inference runs on one torch thread; if the
+  evaluator stalls for about a minute Schola times out and stops stepping.
 - Python with `torch`, `numpy`, `gymnasium` and the Schola 2.0.1 Python package,
   in an environment that can load the checkpoint in `design.json`. If the pickle
   does not load in your Python version, extract plain state dicts first with
@@ -36,9 +40,9 @@ the analysis and their offline tests. There are no results here yet.
 
 ## Running
 
-[Crosscourt 5v5](../../tools/arena/README.md) is a separate arena. The frozen
-`design.json` and the evaluator's manifest identify `Training_Basic2`. Do not
-report Crosscourt games under that design.
+`design.json` names `Crosscourt_5v5` (changed from `Training_Basic2` on 2026-12-20,
+before any calibration, pilot or test match). The checkpoint was trained on
+`Training_Basic2`, so results are a comparison on a map the policy did not train on.
 
 ```
 python run_eval.py --selftest                      # 1. engine contract check, writes nothing
