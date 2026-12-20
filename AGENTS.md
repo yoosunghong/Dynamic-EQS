@@ -7,7 +7,7 @@
 **[docs/improvement/README.md](docs/improvement/README.md)의 개선 작업을 다른 모든 작업보다 먼저 수행한다.** 고정 EQS 가중치와 동적 가중치를 비교하는 실험을 신뢰할 수 있게 만들고 실행하는 일이다.
 
 - 세션을 시작하면 그 문서의 "구현 상태" 표와 "다음 세션 인수인계 → 작업 순서"를 먼저 읽는다. 완료되지 않은 가장 앞 단계가 지금 할 일이다.
-- 현재 위치(2026-12-21): 본실험 432경기와 분석이 끝났다. 남은 것은 외부 포트폴리오 교정, 산출물 연결, 리셋 선행 행동 검증, §6이다. `runs/r1`에 경기를 추가하거나 동결한 분석 기준을 바꾸지 않는다.
+- 현재 위치(2026-12-21): 본실험 432경기와 분석이 끝났다. 산출물 연결과 리셋 선행 행동 검증도 끝났다. 남은 것은 외부 포트폴리오 교정과 §6이다. 외부 포트폴리오는 나중에 한 번에 고치기로 했으므로(사용자 결정), 그때까지 반영할 내용을 [docs/improvement/portfolio-pending.ko.md](docs/improvement/portfolio-pending.ko.md)에 모은다. `runs/r1`에 경기를 추가하거나 동결한 분석 기준을 바꾸지 않는다.
 - 원래 학습하던 PC는 더 이상 쓸 수 없다. 이 PC에서 새로 시작했고, 평가 맵은 Crosscourt_5v5다(2026-12-20 사용자 결정). 그 문서의 "평가 맵을 Crosscourt_5v5로 변경"을 먼저 읽는다.
 - 사용자가 다른 작업을 요청하면, 개선 작업이 끝나지 않았다는 점과 현재 단계를 한 줄로 알린 뒤 사용자의 지시를 따른다. 사용자의 명시적 지시가 이 규칙보다 우선한다.
 - 사용자가 작업을 특정하지 않고 "계속", "다음 작업"이라고 하면 개선 작업의 다음 단계를 진행한다.
@@ -54,6 +54,7 @@
 | 문서 | 내용 |
 |---|---|
 | [docs/improvement/README.md](docs/improvement/README.md) | 개선 계획, 구현 상태, 다음 작업 순서 |
+| [docs/improvement/portfolio-pending.ko.md](docs/improvement/portfolio-pending.ko.md) | 외부 포트폴리오에 나중에 반영할 교정 내용과 문안(임시 문서) |
 | [experiments/project1_fixed_vs_dynamic/README.md](experiments/project1_fixed_vs_dynamic/README.md) | 평가기 실행 방법과 산출물 |
 | [README.md](README.md) | 프로젝트 개요, 관측·행동 공간 |
 | `Source/DE/CLAUDE.md`, `DE_Training/CLAUDE.md` | v10.2 MCTS 지휘관 설계 시절의 기록. 현재 코드(MAPPO + Schola)와 클래스 이름·구조가 다르므로 작업 근거로 쓰지 않고 실제 소스를 확인한다 |
