@@ -59,6 +59,7 @@ python make_mean.py --run runs/r1                  # 2. M vectors → runs/r1/me
 python run_eval.py --stage pilot --out runs/r1     # 3. repeatability (H run twice)
 python run_eval.py --stage test  --out runs/r1     # 4. 432 matches
 python analyze.py --run runs/r1                    # 5. analysis.json / analysis.md
+python plot_blocks.py --run runs/r1                # 6. block_differences.svg (draws analysis.json only)
 ```
 
 Freeze the analysis before step 4. A run directory is tied to one checkpoint,
