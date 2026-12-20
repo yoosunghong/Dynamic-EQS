@@ -67,7 +67,33 @@ Uses `FInstancedStruct` for game-logic decoupling — zero compile-time dependen
 - **Dual Value Estimation:** learnable mix coefficient blends local value (agent obs) and central value (global state)
 - **Curriculum:** auto-promotes ScriptedAI opponent tier (Basic → Standard → Aggressive) based on rolling win rate thresholds (55%, 65%)
 - **Evaluation:** `eval_live.py` runs best vs. latest checkpoints in parallel against ScriptedAI Tier 3
-- **Fixed vs. dynamic comparison:** `experiments/project1_fixed_vs_dynamic/` runs the paired H / M / D experiment specified in `docs/improvement/` (not yet executed — no results are claimed from it)
+- **Fixed vs. dynamic comparison:** `experiments/project1_fixed_vs_dynamic/` runs the paired H / M / D experiment specified in `docs/improvement/`. Results are in [Fixed vs. dynamic EQS weights](#fixed-vs-dynamic-eqs-weights) below
+
+## Fixed vs. dynamic EQS weights
+
+Does letting the policy change the 7 EQS weights per state beat sending one fixed vector per role? A paired experiment ran 432 matches (2026-12-20) on `Crosscourt_5v5` against the scripted Red team: three arms on the same 144 seeded starts, 8 parallel arenas, first to 600 points or 300 s. All 432 matches were valid.
+
+| Arm | Vector sent every step | Blue score margin (mean ± sd) | Blue W / L |
+|---|---|---:|---:|
+| H · manual | Per-role constants of the scripted AI | −292.7 ± 182.4 | 9 / 135 |
+| M · mean | Per-role mean of the policy's own outputs | +80.2 ± 248.2 | 96 / 48 |
+| D · dynamic | Policy output for the current state | +146.2 ± 243.6 | 101 / 43 |
+
+| Contrast (paired by start) | Estimate | 95% interval |
+|---|---:|---:|
+| D − M (primary) | +65.9 | [+19.5, +115.0] |
+| D − H (secondary) | +438.9 | [+399.2, +481.2] |
+
+![Block means of the D − M and D − H differences](experiments/project1_fixed_vs_dynamic/runs/r1/block_differences.svg)
+
+How to read it:
+
+- The dynamic arm beat the policy's own mean vector by about 66 points of a 600-point match. The interval excludes zero, but the win counts are close (101 vs 96) and M was ahead in 5 of the 18 blocks. The difference is near zero in one of the three role compositions (+18.0, +84.5, +95.3; not a pre-specified analysis).
+- Most of the gap to the hand-set constants comes from the vector itself, not from changing it per state: the fixed mean vector M is already about 373 points above H (difference of the arm means).
+- Scope: one checkpoint, a map it was not trained on, a scripted opponent. M is derived from the same policy, so this does not show that dynamic weights beat a well-tuned fixed vector. The `EnemyVisibility` axis barely changes EQS scores in this build.
+- The same seed fixes the start but not the trajectory. Repeating H on identical starts moved the margin by 183.6 points on average (24 pilot pairs), which is why the unit of analysis is the block, not the match.
+
+Analysis rules were fixed before the test stage. Details: [results table](experiments/project1_fixed_vs_dynamic/runs/r1/analysis.md) · [numbers](experiments/project1_fixed_vs_dynamic/runs/r1/analysis.json) · [per-match data](experiments/project1_fixed_vs_dynamic/runs/r1/episodes.csv) · [manifest](experiments/project1_fixed_vs_dynamic/runs/r1/manifest.json) · [how to run](experiments/project1_fixed_vs_dynamic/README.md) · [plan and record (Korean)](docs/improvement/README.md)
 
 ## Agent Roles & Rewards
 

@@ -13,8 +13,21 @@ fixed vector per role?
 Primary result: **D − M** in end-of-match Blue score margin, paired by `pair_id`.
 Secondary: D − H.
 
-**Status: the experiment has not been run.** This folder contains the evaluator,
-the analysis and their offline tests. There are no results here yet.
+**Status: run once, complete (2026-12-20, `runs/r1`).** 552 matches
+(calibration 24, pilot 96, test 432), all valid. Test stage, 18 blocks:
+
+| Contrast | Estimate | 95% interval |
+|---|---:|---:|
+| D − M (primary) | +65.9 | [+19.5, +115.0] |
+| D − H (secondary) | +438.9 | [+399.2, +481.2] |
+
+[analysis.md](runs/r1/analysis.md) · [analysis.json](runs/r1/analysis.json) ·
+[block_differences.svg](runs/r1/block_differences.svg) ·
+[episodes.csv](runs/r1/episodes.csv) · [mean.json](runs/r1/mean.json) ·
+[manifest.json](runs/r1/manifest.json). Interpretation and scope are in
+[docs/improvement](../../docs/improvement/README.md) (step 7). `runs/r1` is
+closed: do not add matches to it or change the analysis. The step logs
+(`decisions.csv`, `initial.jsonl`, `ownership.csv`) are not in git.
 
 ## Requirements
 
@@ -127,6 +140,6 @@ what `--selftest` is for.
 - Combat randomness (shot spread, damage roll, EQS fallback direction, scripted
   AI tick stagger) still uses the global random stream, so the same seed fixes
   the start but not the trajectory. The pilot's H-vs-H-repeat comparison
-  measures how large that is.
-- The cover context searches the whole world for `Cover` actors, including
-  other arenas. It is the same for all arms.
+  measured it: mean |margin difference| 183.6 points, same winner in 21 of 24.
+- `EnemyVisibility` barely changes EQS scores, and `CombatRange` only acts
+  when an enemy is perceived (see Diagnostics). It is the same for all arms.
