@@ -65,6 +65,14 @@
       "host_port": "localhost:50051",
       "git_head": "3bbb03454cfb19f9a0879cb282fdb03274718d9b",
       "git_dirty": false
+    },
+    {
+      "started": "2026-12-20T18:44:50",
+      "stage": "test",
+      "batches": null,
+      "host_port": "localhost:50051",
+      "git_head": "89c239afb4d72a4970a869208fd8fbfa1a145d85",
+      "git_dirty": false
     }
   ],
   "code": {

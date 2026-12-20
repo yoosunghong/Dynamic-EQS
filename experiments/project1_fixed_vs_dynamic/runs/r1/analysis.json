@@ -47,487 +47,253 @@
     }
   },
   "test": {
-    "arms": {},
+    "arms": {
+      "dynamic": {
+        "matches": 144,
+        "blue_margin_mean": 146.17361111111111,
+        "blue_margin_sd": 243.56103268259918,
+        "win": 101,
+        "loss": 43,
+        "draw": 0,
+        "hold_score_diff_mean": 128.53472222222223
+      },
+      "manual": {
+        "matches": 144,
+        "blue_margin_mean": -292.71527777777777,
+        "blue_margin_sd": 182.36226388546726,
+        "win": 9,
+        "loss": 135,
+        "draw": 0,
+        "hold_score_diff_mean": -231.88194444444446
+      },
+      "mean": {
+        "matches": 144,
+        "blue_margin_mean": 80.25,
+        "blue_margin_sd": 248.1581522567182,
+        "win": 96,
+        "loss": 48,
+        "draw": 0,
+        "hold_score_diff_mean": 68.86111111111111
+      }
+    },
     "contrasts": {
       "D-M (primary)": {
-        "bootstrap": null,
-        "blocks": [],
-        "excluded_blocks": [
+        "bootstrap": {
+          "estimate": 65.9236111111111,
+          "ci95": [
+            19.45798611111111,
+            115.02187499999998
+          ],
+          "blocks_per_composition": {
+            "0": 6,
+            "1": 6,
+            "2": 6
+          },
+          "n_blocks": 18,
+          "n_boot": 10000
+        },
+        "blocks": [
           {
             "block": 7,
-            "issues": [
-              "B07E0: missing",
-              "B07E1: missing",
-              "B07E2: missing",
-              "B07E3: missing",
-              "B07E4: missing",
-              "B07E5: missing",
-              "B07E6: missing",
-              "B07E7: missing"
-            ]
+            "role_phase": 2,
+            "mean": -55.625
           },
           {
             "block": 8,
-            "issues": [
-              "B08E0: missing",
-              "B08E1: missing",
-              "B08E2: missing",
-              "B08E3: missing",
-              "B08E4: missing",
-              "B08E5: missing",
-              "B08E6: missing",
-              "B08E7: missing"
-            ]
+            "role_phase": 0,
+            "mean": -110.75
           },
           {
             "block": 9,
-            "issues": [
-              "B09E0: missing",
-              "B09E1: missing",
-              "B09E2: missing",
-              "B09E3: missing",
-              "B09E4: missing",
-              "B09E5: missing",
-              "B09E6: missing",
-              "B09E7: missing"
-            ]
+            "role_phase": 1,
+            "mean": 42.5
           },
           {
             "block": 10,
-            "issues": [
-              "B10E0: missing",
-              "B10E1: missing",
-              "B10E2: missing",
-              "B10E3: missing",
-              "B10E4: missing",
-              "B10E5: missing",
-              "B10E6: missing",
-              "B10E7: missing"
-            ]
+            "role_phase": 0,
+            "mean": -99.125
           },
           {
             "block": 11,
-            "issues": [
-              "B11E0: missing",
-              "B11E1: missing",
-              "B11E2: missing",
-              "B11E3: missing",
-              "B11E4: missing",
-              "B11E5: missing",
-              "B11E6: missing",
-              "B11E7: missing"
-            ]
+            "role_phase": 2,
+            "mean": 189.125
           },
           {
             "block": 12,
-            "issues": [
-              "B12E0: missing",
-              "B12E1: missing",
-              "B12E2: missing",
-              "B12E3: missing",
-              "B12E4: missing",
-              "B12E5: missing",
-              "B12E6: missing",
-              "B12E7: missing"
-            ]
+            "role_phase": 2,
+            "mean": -10.0
           },
           {
             "block": 13,
-            "issues": [
-              "B13E0: missing",
-              "B13E1: missing",
-              "B13E2: missing",
-              "B13E3: missing",
-              "B13E4: missing",
-              "B13E5: missing",
-              "B13E6: missing",
-              "B13E7: missing"
-            ]
+            "role_phase": 0,
+            "mean": -33.0
           },
           {
             "block": 14,
-            "issues": [
-              "B14E0: missing",
-              "B14E1: missing",
-              "B14E2: missing",
-              "B14E3: missing",
-              "B14E4: missing",
-              "B14E5: missing",
-              "B14E6: missing",
-              "B14E7: missing"
-            ]
+            "role_phase": 1,
+            "mean": 69.0
           },
           {
             "block": 15,
-            "issues": [
-              "B15E0: missing",
-              "B15E1: missing",
-              "B15E2: missing",
-              "B15E3: missing",
-              "B15E4: missing",
-              "B15E5: missing",
-              "B15E6: missing",
-              "B15E7: missing"
-            ]
+            "role_phase": 0,
+            "mean": 198.0
           },
           {
             "block": 16,
-            "issues": [
-              "B16E0: missing",
-              "B16E1: missing",
-              "B16E2: missing",
-              "B16E3: missing",
-              "B16E4: missing",
-              "B16E5: missing",
-              "B16E6: missing",
-              "B16E7: missing"
-            ]
+            "role_phase": 0,
+            "mean": 48.75
           },
           {
             "block": 17,
-            "issues": [
-              "B17E0: missing",
-              "B17E1: missing",
-              "B17E2: missing",
-              "B17E3: missing",
-              "B17E4: missing",
-              "B17E5: missing",
-              "B17E6: missing",
-              "B17E7: missing"
-            ]
+            "role_phase": 2,
+            "mean": 127.375
           },
           {
             "block": 18,
-            "issues": [
-              "B18E0: missing",
-              "B18E1: missing",
-              "B18E2: missing",
-              "B18E3: missing",
-              "B18E4: missing",
-              "B18E5: missing",
-              "B18E6: missing",
-              "B18E7: missing"
-            ]
+            "role_phase": 1,
+            "mean": 27.25
           },
           {
             "block": 19,
-            "issues": [
-              "B19E0: missing",
-              "B19E1: missing",
-              "B19E2: missing",
-              "B19E3: missing",
-              "B19E4: missing",
-              "B19E5: missing",
-              "B19E6: missing",
-              "B19E7: missing"
-            ]
+            "role_phase": 2,
+            "mean": 263.125
           },
           {
             "block": 20,
-            "issues": [
-              "B20E0: missing",
-              "B20E1: missing",
-              "B20E2: missing",
-              "B20E3: missing",
-              "B20E4: missing",
-              "B20E5: missing",
-              "B20E6: missing",
-              "B20E7: missing"
-            ]
+            "role_phase": 0,
+            "mean": 104.125
           },
           {
             "block": 21,
-            "issues": [
-              "B21E0: missing",
-              "B21E1: missing",
-              "B21E2: missing",
-              "B21E3: missing",
-              "B21E4: missing",
-              "B21E5: missing",
-              "B21E6: missing",
-              "B21E7: missing"
-            ]
+            "role_phase": 1,
+            "mean": 1.375
           },
           {
             "block": 22,
-            "issues": [
-              "B22E0: missing",
-              "B22E1: missing",
-              "B22E2: missing",
-              "B22E3: missing",
-              "B22E4: missing",
-              "B22E5: missing",
-              "B22E6: missing",
-              "B22E7: missing"
-            ]
+            "role_phase": 1,
+            "mean": 273.25
           },
           {
             "block": 23,
-            "issues": [
-              "B23E0: missing",
-              "B23E1: missing",
-              "B23E2: missing",
-              "B23E3: missing",
-              "B23E4: missing",
-              "B23E5: missing",
-              "B23E6: missing",
-              "B23E7: missing"
-            ]
+            "role_phase": 2,
+            "mean": 57.875
           },
           {
             "block": 24,
-            "issues": [
-              "B24E0: missing",
-              "B24E1: missing",
-              "B24E2: missing",
-              "B24E3: missing",
-              "B24E4: missing",
-              "B24E5: missing",
-              "B24E6: missing",
-              "B24E7: missing"
-            ]
+            "role_phase": 1,
+            "mean": 93.375
           }
-        ]
+        ],
+        "excluded_blocks": []
       },
       "D-H (secondary)": {
-        "bootstrap": null,
-        "blocks": [],
-        "excluded_blocks": [
+        "bootstrap": {
+          "estimate": 438.88888888888886,
+          "ci95": [
+            399.1729166666667,
+            481.21545138888894
+          ],
+          "blocks_per_composition": {
+            "0": 6,
+            "1": 6,
+            "2": 6
+          },
+          "n_blocks": 18,
+          "n_boot": 10000
+        },
+        "blocks": [
           {
             "block": 7,
-            "issues": [
-              "B07E0: missing",
-              "B07E1: missing",
-              "B07E2: missing",
-              "B07E3: missing",
-              "B07E4: missing",
-              "B07E5: missing",
-              "B07E6: missing",
-              "B07E7: missing"
-            ]
+            "role_phase": 2,
+            "mean": 450.875
           },
           {
             "block": 8,
-            "issues": [
-              "B08E0: missing",
-              "B08E1: missing",
-              "B08E2: missing",
-              "B08E3: missing",
-              "B08E4: missing",
-              "B08E5: missing",
-              "B08E6: missing",
-              "B08E7: missing"
-            ]
+            "role_phase": 0,
+            "mean": 179.875
           },
           {
             "block": 9,
-            "issues": [
-              "B09E0: missing",
-              "B09E1: missing",
-              "B09E2: missing",
-              "B09E3: missing",
-              "B09E4: missing",
-              "B09E5: missing",
-              "B09E6: missing",
-              "B09E7: missing"
-            ]
+            "role_phase": 1,
+            "mean": 425.0
           },
           {
             "block": 10,
-            "issues": [
-              "B10E0: missing",
-              "B10E1: missing",
-              "B10E2: missing",
-              "B10E3: missing",
-              "B10E4: missing",
-              "B10E5: missing",
-              "B10E6: missing",
-              "B10E7: missing"
-            ]
+            "role_phase": 0,
+            "mean": 254.0
           },
           {
             "block": 11,
-            "issues": [
-              "B11E0: missing",
-              "B11E1: missing",
-              "B11E2: missing",
-              "B11E3: missing",
-              "B11E4: missing",
-              "B11E5: missing",
-              "B11E6: missing",
-              "B11E7: missing"
-            ]
+            "role_phase": 2,
+            "mean": 605.75
           },
           {
             "block": 12,
-            "issues": [
-              "B12E0: missing",
-              "B12E1: missing",
-              "B12E2: missing",
-              "B12E3: missing",
-              "B12E4: missing",
-              "B12E5: missing",
-              "B12E6: missing",
-              "B12E7: missing"
-            ]
+            "role_phase": 2,
+            "mean": 470.625
           },
           {
             "block": 13,
-            "issues": [
-              "B13E0: missing",
-              "B13E1: missing",
-              "B13E2: missing",
-              "B13E3: missing",
-              "B13E4: missing",
-              "B13E5: missing",
-              "B13E6: missing",
-              "B13E7: missing"
-            ]
+            "role_phase": 0,
+            "mean": 286.625
           },
           {
             "block": 14,
-            "issues": [
-              "B14E0: missing",
-              "B14E1: missing",
-              "B14E2: missing",
-              "B14E3: missing",
-              "B14E4: missing",
-              "B14E5: missing",
-              "B14E6: missing",
-              "B14E7: missing"
-            ]
+            "role_phase": 1,
+            "mean": 418.75
           },
           {
             "block": 15,
-            "issues": [
-              "B15E0: missing",
-              "B15E1: missing",
-              "B15E2: missing",
-              "B15E3: missing",
-              "B15E4: missing",
-              "B15E5: missing",
-              "B15E6: missing",
-              "B15E7: missing"
-            ]
+            "role_phase": 0,
+            "mean": 437.0
           },
           {
             "block": 16,
-            "issues": [
-              "B16E0: missing",
-              "B16E1: missing",
-              "B16E2: missing",
-              "B16E3: missing",
-              "B16E4: missing",
-              "B16E5: missing",
-              "B16E6: missing",
-              "B16E7: missing"
-            ]
+            "role_phase": 0,
+            "mean": 307.625
           },
           {
             "block": 17,
-            "issues": [
-              "B17E0: missing",
-              "B17E1: missing",
-              "B17E2: missing",
-              "B17E3: missing",
-              "B17E4: missing",
-              "B17E5: missing",
-              "B17E6: missing",
-              "B17E7: missing"
-            ]
+            "role_phase": 2,
+            "mean": 415.0
           },
           {
             "block": 18,
-            "issues": [
-              "B18E0: missing",
-              "B18E1: missing",
-              "B18E2: missing",
-              "B18E3: missing",
-              "B18E4: missing",
-              "B18E5: missing",
-              "B18E6: missing",
-              "B18E7: missing"
-            ]
+            "role_phase": 1,
+            "mean": 437.875
           },
           {
             "block": 19,
-            "issues": [
-              "B19E0: missing",
-              "B19E1: missing",
-              "B19E2: missing",
-              "B19E3: missing",
-              "B19E4: missing",
-              "B19E5: missing",
-              "B19E6: missing",
-              "B19E7: missing"
-            ]
+            "role_phase": 2,
+            "mean": 729.375
           },
           {
             "block": 20,
-            "issues": [
-              "B20E0: missing",
-              "B20E1: missing",
-              "B20E2: missing",
-              "B20E3: missing",
-              "B20E4: missing",
-              "B20E5: missing",
-              "B20E6: missing",
-              "B20E7: missing"
-            ]
+            "role_phase": 0,
+            "mean": 332.0
           },
           {
             "block": 21,
-            "issues": [
-              "B21E0: missing",
-              "B21E1: missing",
-              "B21E2: missing",
-              "B21E3: missing",
-              "B21E4: missing",
-              "B21E5: missing",
-              "B21E6: missing",
-              "B21E7: missing"
-            ]
+            "role_phase": 1,
+            "mean": 538.875
           },
           {
             "block": 22,
-            "issues": [
-              "B22E0: missing",
-              "B22E1: missing",
-              "B22E2: missing",
-              "B22E3: missing",
-              "B22E4: missing",
-              "B22E5: missing",
-              "B22E6: missing",
-              "B22E7: missing"
-            ]
+            "role_phase": 1,
+            "mean": 581.0
           },
           {
             "block": 23,
-            "issues": [
-              "B23E0: missing",
-              "B23E1: missing",
-              "B23E2: missing",
-              "B23E3: missing",
-              "B23E4: missing",
-              "B23E5: missing",
-              "B23E6: missing",
-              "B23E7: missing"
-            ]
+            "role_phase": 2,
+            "mean": 451.0
           },
           {
             "block": 24,
-            "issues": [
-              "B24E0: missing",
-              "B24E1: missing",
-              "B24E2: missing",
-              "B24E3: missing",
-              "B24E4: missing",
-              "B24E5: missing",
-              "B24E6: missing",
-              "B24E7: missing"
-            ]
+            "role_phase": 1,
+            "mean": 578.75
           }
-        ]
+        ],
+        "excluded_blocks": []
       }
     }
   }
