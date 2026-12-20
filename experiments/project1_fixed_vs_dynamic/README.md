@@ -38,6 +38,14 @@ the analysis and their offline tests. There are no results here yet.
   does not load in your Python version, extract plain state dicts first with
   `../project1_unreal_evaluation/extract_weights.py`.
 
+## Diagnostics
+
+Launching the engine with `-EQSAxisProbe` writes `Saved/EQSAxisProbe.csv`: for the ten agents of
+environment 0, at five match times, each weight axis is set to −1 and +1 alone and every candidate's
+score is compared with the all-zero vector. It also logs which cover points each environment's
+agents are given (`[CoverProbe]`). `diagnostics/eqs_axis_probe.csv` is one such run, taken during a
+`--selftest` match; `diagnostics/axis_probe_summary.py` summarises it. Normal runs are unaffected.
+
 ## Running
 
 `design.json` names `Crosscourt_5v5` (changed from `Training_Basic2` on 2026-12-20,

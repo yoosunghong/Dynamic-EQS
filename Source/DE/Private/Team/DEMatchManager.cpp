@@ -23,6 +23,11 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Animation/AnimInstance.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "EQS/DynamicEQSExecutor.h"
+#include "AI/EQS/DEEQSContext.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 
 
 
@@ -94,6 +99,13 @@ void ADEMatchManager::BeginPlay()
 		GameplayTimerHandle, this, &ADEMatchManager::GameplayTimerTick, 0.05f, true);
 	GetWorld()->GetTimerManager().SetTimer(
 		MatchConditionTimerHandle, this, &ADEMatchManager::MatchConditionTimerTick, 1.0f, true);
+
+	// Diagnostic run only: probe how each EQS weight axis changes the candidate scores.
+	if (FParse::Param(FCommandLine::Get(), TEXT("EQSAxisProbe")))
+	{
+		GetWorld()->GetTimerManager().SetTimer(
+			EQSAxisProbeTimerHandle, this, &ADEMatchManager::RunEQSAxisProbe, 30.0f, true, 12.0f);
+	}
 
 	// In standalone/inference mode there is no ADEScholaEnvironment to call
 	// CapturePointInitialize(), so we do it here ourselves.
@@ -574,6 +586,141 @@ void ADEMatchManager::ResetTeams()
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("[DEMatchManager] Reset complete — %d active agents"), AllAgents.Num());
+}
+
+void ADEMatchManager::RunEQSAxisProbe()
+{
+	// Cover isolation, every environment: which cover points does one of this court's agents get,
+	// and where do this court's agents stand.
+	if (EQSAxisProbeRuns == 0)
+	{
+		FBox CoverBox(ForceInit), AgentBox(ForceInit);
+		TArray<FVector> Covers;
+		for (const ADEAgent* Agent : AllAgents)
+		{
+			if (Agent)
+			{
+				if (Covers.Num() == 0)
+				{
+					UEnvQueryContext_DECoverPoints::CollectCoverPositions(Agent, Covers);
+				}
+				AgentBox += Agent->GetActorLocation();
+			}
+		}
+		for (const FVector& C : Covers)
+		{
+			CoverBox += C;
+		}
+		UE_LOG(LogTemp, Warning,
+			TEXT("[CoverProbe] env=%d covers=%d cover_x=%.0f..%.0f cover_y=%.0f..%.0f agents_x=%.0f..%.0f agents_y=%.0f..%.0f"),
+			EnvID, Covers.Num(), CoverBox.Min.X, CoverBox.Max.X, CoverBox.Min.Y, CoverBox.Max.Y,
+			AgentBox.Min.X, AgentBox.Max.X, AgentBox.Min.Y, AgentBox.Max.Y);
+	}
+
+	if (EnvID != 0)
+	{
+		++EQSAxisProbeRuns;
+		GetWorld()->GetTimerManager().ClearTimer(EQSAxisProbeTimerHandle);
+		return;   // the axis probe itself: one environment is enough, the query asset is shared
+	}
+
+	const TArray<FName> AxisNames = FDEEQSWeightParameters::GetParamNames();
+	const int32 NumAxes = FDEEQSWeightParameters::NumWeights;
+
+	auto KeyOf = [](const FVector& L)
+	{
+		return FIntVector(FMath::RoundToInt(L.X), FMath::RoundToInt(L.Y), FMath::RoundToInt(L.Z));
+	};
+
+	// Repeats so that later probes see enemies in range and captured points.
+	const float Now = GetWorld()->GetTimeSeconds();
+	const bool bFirst = EQSAxisProbeRuns++ == 0;
+	if (EQSAxisProbeRuns >= 5)
+	{
+		GetWorld()->GetTimerManager().ClearTimer(EQSAxisProbeTimerHandle);
+	}
+
+	FString Csv = !bFirst ? TEXT("") : TEXT("time,agent,team,scripted,class,nearest_enemy_uu,pos_x,pos_y,pos_z,axis,axis_name,value,param_name,param_value,")
+		TEXT("ok,items,items_in_baseline,changed_items,max_abs_delta,mean_abs_delta,best_x,best_y,best_z,best_moved_uu\n");
+	int32 Rows = 0;
+
+	for (ADEAgent* Agent : AllAgents)
+	{
+		if (!Agent || !Agent->IsAlive() || !Agent->EQSExecutor)
+		{
+			continue;
+		}
+		UDynamicEQSExecutor* Exec = Agent->EQSExecutor;
+
+		TArray<float> Zero;
+		Zero.Init(0.0f, NumAxes);
+		TArray<FVector> BaseLocs, Locs;
+		TArray<float> BaseScores, Scores, ParamValues;
+		TArray<FName> ParamNames;
+		const bool bBaseOk = Exec->ProbeAllItems(Zero, BaseLocs, BaseScores, ParamNames, ParamValues);
+
+		TMap<FIntVector, float> BaseByKey;
+		for (int32 i = 0; i < BaseLocs.Num(); ++i)
+		{
+			BaseByKey.Add(KeyOf(BaseLocs[i]), BaseScores[i]);
+		}
+		const FVector BaseBest = BaseLocs.Num() > 0 ? BaseLocs[0] : FVector::ZeroVector;
+		const FVector Pos = Agent->GetActorLocation();
+		float NearestEnemy = -1.0f;
+		for (const ADEAgent* Other : AllAgents)
+		{
+			if (Other && Other->IsAlive() && Other->GetTeamID_Implementation() != Agent->GetTeamID_Implementation())
+			{
+				const float D = FVector::Dist(Pos, Other->GetActorLocation());
+				NearestEnemy = NearestEnemy < 0.0f ? D : FMath::Min(NearestEnemy, D);
+			}
+		}
+		const FString Prefix = FString::Printf(TEXT("%.1f,%s,%d,%d,%s,%.0f,%.1f,%.1f,%.1f"),
+			Now, *Agent->GetName(), Agent->GetTeamID_Implementation(), Agent->bIsScriptedAI ? 1 : 0,
+			*UEnum::GetValueAsString(Agent->GetCommandedClass()), NearestEnemy, Pos.X, Pos.Y, Pos.Z);
+
+		Csv += FString::Printf(TEXT("%s,-1,baseline,0,,0,%d,%d,%d,0,0,0,%.1f,%.1f,%.1f,0\n"),
+			*Prefix, bBaseOk ? 1 : 0, BaseLocs.Num(), BaseLocs.Num(), BaseBest.X, BaseBest.Y, BaseBest.Z);
+		++Rows;
+
+		for (int32 Axis = 0; Axis < NumAxes; ++Axis)
+		{
+			for (const float Value : { -1.0f, 1.0f })
+			{
+				TArray<float> W = Zero;
+				W[Axis] = Value;
+				const bool bOk = Exec->ProbeAllItems(W, Locs, Scores, ParamNames, ParamValues);
+
+				int32 Shared = 0, Changed = 0;
+				float MaxDelta = 0.0f, SumDelta = 0.0f;
+				for (int32 i = 0; i < Locs.Num(); ++i)
+				{
+					if (const float* Base = BaseByKey.Find(KeyOf(Locs[i])))
+					{
+						const float Delta = FMath::Abs(Scores[i] - *Base);
+						++Shared;
+						Changed += Delta > 1e-5f ? 1 : 0;
+						MaxDelta = FMath::Max(MaxDelta, Delta);
+						SumDelta += Delta;
+					}
+				}
+				const FVector Best = Locs.Num() > 0 ? Locs[0] : FVector::ZeroVector;
+				Csv += FString::Printf(TEXT("%s,%d,%s,%.0f,%s,%.4f,%d,%d,%d,%d,%.6f,%.6f,%.1f,%.1f,%.1f,%.1f\n"),
+					*Prefix, Axis, *AxisNames[Axis].ToString(), Value,
+					ParamNames.IsValidIndex(Axis) ? *ParamNames[Axis].ToString() : TEXT(""),
+					ParamValues.IsValidIndex(Axis) ? ParamValues[Axis] : 0.0f,
+					bOk ? 1 : 0, Locs.Num(), Shared, Changed, MaxDelta,
+					Shared > 0 ? SumDelta / Shared : 0.0f, Best.X, Best.Y, Best.Z,
+					(bOk && bBaseOk) ? FVector::Dist(Best, BaseBest) : -1.0f);
+				++Rows;
+			}
+		}
+	}
+
+	const FString Path = FPaths::ProjectSavedDir() / TEXT("EQSAxisProbe.csv");
+	FFileHelper::SaveStringToFile(Csv, *Path, FFileHelper::EEncodingOptions::AutoDetect, &IFileManager::Get(),
+		bFirst ? FILEWRITE_None : FILEWRITE_Append);
+	UE_LOG(LogTemp, Warning, TEXT("[EQSAxisProbe] run %d: wrote %d rows to %s"), EQSAxisProbeRuns, Rows, *Path);
 }
 
 void ADEMatchManager::DestroyAllAgents()

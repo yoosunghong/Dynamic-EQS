@@ -524,6 +524,11 @@ protected:
 	/** Timer-driven gameplay update (respawn queue + squad planner) */
 	void GameplayTimerTick();
 
+	/** Diagnostic, only with -EQSAxisProbe on the command line: writes Saved/EQSAxisProbe.csv. */
+	void RunEQSAxisProbe();
+	FTimerHandle EQSAxisProbeTimerHandle;
+	int32 EQSAxisProbeRuns = 0;
+
 	/** Timer-driven match condition check (passive income + win conditions + debug) */
 	void MatchConditionTimerTick();
 };
