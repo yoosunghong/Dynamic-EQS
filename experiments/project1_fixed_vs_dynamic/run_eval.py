@@ -553,6 +553,7 @@ def _git(*args) -> str:
 
 def write_manifest(out_dir: str, args, design: dict, schedule_path: str, checkpoint_dir: str,
                    mean: Optional[dict]):
+    os.makedirs(out_dir, exist_ok=True)     # the manifest is written before the first RunWriter exists
     path = os.path.join(out_dir, "manifest.json")
     manifest = {}
     if os.path.exists(path):
