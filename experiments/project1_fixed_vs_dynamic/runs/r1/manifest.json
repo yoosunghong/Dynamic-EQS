@@ -57,6 +57,53 @@
       "stage": "calibration",
       "batches": null,
       "host_port": "localhost:50051"
+    },
+    {
+      "started": "2026-12-20T15:00:38",
+      "stage": "pilot",
+      "batches": null,
+      "host_port": "localhost:50051",
+      "git_head": "3bbb03454cfb19f9a0879cb282fdb03274718d9b",
+      "git_dirty": false
     }
-  ]
+  ],
+  "code": {
+    "Source": "d7b47d2727322eaea34d066406d2bc5b4263b817",
+    "Plugins/DynamicEQS/Source": "cae8a144d24c0ac8d17b2d1a40a2be1b586f45a4",
+    "Content/Game": "5d7429cc003d58ed2cc4f1343df2600c2754840c",
+    "Config": "33ab7da6fb737e31b4be49d190d9b81c142ec16a",
+    "DE_Training/training": "7d3657ff884eea40a6b9d3f053e504db0d78ae01",
+    "experiments/project1_fixed_vs_dynamic/run_eval.py": "8864089535c33e2da421816ffaf1c556e4bbae48",
+    "experiments/project1_fixed_vs_dynamic/spec.py": "bce3ce5fb35dc2c45c95fb4fea9508c138eca126"
+  },
+  "mean_sha256": "5f3eb32781358be2db2def27f006bfdb4de7f7b36742d06ba66a3c57f6a93883",
+  "mean": {
+    "strike": [
+      0.361372,
+      0.109167,
+      -0.119698,
+      0.083007,
+      0.029206,
+      0.020619,
+      0.050173
+    ],
+    "vanguard": [
+      0.400498,
+      -0.149251,
+      -0.048247,
+      -0.032966,
+      -0.111559,
+      0.094525,
+      0.04526
+    ],
+    "support": [
+      0.221424,
+      0.03707,
+      0.073394,
+      -0.130839,
+      -0.038426,
+      0.033863,
+      0.034275
+    ]
+  }
 }

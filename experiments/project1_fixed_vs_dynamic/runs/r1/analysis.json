@@ -1,0 +1,534 @@
+{
+  "run": "E:\\Github\\dynamic-eqs\\experiments\\project1_fixed_vs_dynamic\\runs\\r1",
+  "pilot": {
+    "arms": {
+      "dynamic": {
+        "matches": 24,
+        "blue_margin_mean": 91.5,
+        "blue_margin_sd": 209.69978540761554,
+        "win": 16,
+        "loss": 8,
+        "draw": 0,
+        "hold_score_diff_mean": 84.83333333333333
+      },
+      "manual": {
+        "matches": 24,
+        "blue_margin_mean": -232.20833333333334,
+        "blue_margin_sd": 185.76539181747887,
+        "win": 3,
+        "loss": 21,
+        "draw": 0,
+        "hold_score_diff_mean": -173.875
+      },
+      "manual_repeat": {
+        "matches": 24,
+        "blue_margin_mean": -327.25,
+        "blue_margin_sd": 108.37946620855897,
+        "win": 0,
+        "loss": 24,
+        "draw": 0,
+        "hold_score_diff_mean": -253.08333333333334
+      },
+      "mean": {
+        "matches": 24,
+        "blue_margin_mean": 58.75,
+        "blue_margin_sd": 266.5145807252024,
+        "win": 16,
+        "loss": 8,
+        "draw": 0,
+        "hold_score_diff_mean": 56.25
+      }
+    },
+    "h_repeat": {
+      "pairs": 24,
+      "mean_abs_margin_diff": 183.625,
+      "max_abs_margin_diff": 527.0,
+      "winner_agreement": 0.875
+    }
+  },
+  "test": {
+    "arms": {},
+    "contrasts": {
+      "D-M (primary)": {
+        "bootstrap": null,
+        "blocks": [],
+        "excluded_blocks": [
+          {
+            "block": 7,
+            "issues": [
+              "B07E0: missing",
+              "B07E1: missing",
+              "B07E2: missing",
+              "B07E3: missing",
+              "B07E4: missing",
+              "B07E5: missing",
+              "B07E6: missing",
+              "B07E7: missing"
+            ]
+          },
+          {
+            "block": 8,
+            "issues": [
+              "B08E0: missing",
+              "B08E1: missing",
+              "B08E2: missing",
+              "B08E3: missing",
+              "B08E4: missing",
+              "B08E5: missing",
+              "B08E6: missing",
+              "B08E7: missing"
+            ]
+          },
+          {
+            "block": 9,
+            "issues": [
+              "B09E0: missing",
+              "B09E1: missing",
+              "B09E2: missing",
+              "B09E3: missing",
+              "B09E4: missing",
+              "B09E5: missing",
+              "B09E6: missing",
+              "B09E7: missing"
+            ]
+          },
+          {
+            "block": 10,
+            "issues": [
+              "B10E0: missing",
+              "B10E1: missing",
+              "B10E2: missing",
+              "B10E3: missing",
+              "B10E4: missing",
+              "B10E5: missing",
+              "B10E6: missing",
+              "B10E7: missing"
+            ]
+          },
+          {
+            "block": 11,
+            "issues": [
+              "B11E0: missing",
+              "B11E1: missing",
+              "B11E2: missing",
+              "B11E3: missing",
+              "B11E4: missing",
+              "B11E5: missing",
+              "B11E6: missing",
+              "B11E7: missing"
+            ]
+          },
+          {
+            "block": 12,
+            "issues": [
+              "B12E0: missing",
+              "B12E1: missing",
+              "B12E2: missing",
+              "B12E3: missing",
+              "B12E4: missing",
+              "B12E5: missing",
+              "B12E6: missing",
+              "B12E7: missing"
+            ]
+          },
+          {
+            "block": 13,
+            "issues": [
+              "B13E0: missing",
+              "B13E1: missing",
+              "B13E2: missing",
+              "B13E3: missing",
+              "B13E4: missing",
+              "B13E5: missing",
+              "B13E6: missing",
+              "B13E7: missing"
+            ]
+          },
+          {
+            "block": 14,
+            "issues": [
+              "B14E0: missing",
+              "B14E1: missing",
+              "B14E2: missing",
+              "B14E3: missing",
+              "B14E4: missing",
+              "B14E5: missing",
+              "B14E6: missing",
+              "B14E7: missing"
+            ]
+          },
+          {
+            "block": 15,
+            "issues": [
+              "B15E0: missing",
+              "B15E1: missing",
+              "B15E2: missing",
+              "B15E3: missing",
+              "B15E4: missing",
+              "B15E5: missing",
+              "B15E6: missing",
+              "B15E7: missing"
+            ]
+          },
+          {
+            "block": 16,
+            "issues": [
+              "B16E0: missing",
+              "B16E1: missing",
+              "B16E2: missing",
+              "B16E3: missing",
+              "B16E4: missing",
+              "B16E5: missing",
+              "B16E6: missing",
+              "B16E7: missing"
+            ]
+          },
+          {
+            "block": 17,
+            "issues": [
+              "B17E0: missing",
+              "B17E1: missing",
+              "B17E2: missing",
+              "B17E3: missing",
+              "B17E4: missing",
+              "B17E5: missing",
+              "B17E6: missing",
+              "B17E7: missing"
+            ]
+          },
+          {
+            "block": 18,
+            "issues": [
+              "B18E0: missing",
+              "B18E1: missing",
+              "B18E2: missing",
+              "B18E3: missing",
+              "B18E4: missing",
+              "B18E5: missing",
+              "B18E6: missing",
+              "B18E7: missing"
+            ]
+          },
+          {
+            "block": 19,
+            "issues": [
+              "B19E0: missing",
+              "B19E1: missing",
+              "B19E2: missing",
+              "B19E3: missing",
+              "B19E4: missing",
+              "B19E5: missing",
+              "B19E6: missing",
+              "B19E7: missing"
+            ]
+          },
+          {
+            "block": 20,
+            "issues": [
+              "B20E0: missing",
+              "B20E1: missing",
+              "B20E2: missing",
+              "B20E3: missing",
+              "B20E4: missing",
+              "B20E5: missing",
+              "B20E6: missing",
+              "B20E7: missing"
+            ]
+          },
+          {
+            "block": 21,
+            "issues": [
+              "B21E0: missing",
+              "B21E1: missing",
+              "B21E2: missing",
+              "B21E3: missing",
+              "B21E4: missing",
+              "B21E5: missing",
+              "B21E6: missing",
+              "B21E7: missing"
+            ]
+          },
+          {
+            "block": 22,
+            "issues": [
+              "B22E0: missing",
+              "B22E1: missing",
+              "B22E2: missing",
+              "B22E3: missing",
+              "B22E4: missing",
+              "B22E5: missing",
+              "B22E6: missing",
+              "B22E7: missing"
+            ]
+          },
+          {
+            "block": 23,
+            "issues": [
+              "B23E0: missing",
+              "B23E1: missing",
+              "B23E2: missing",
+              "B23E3: missing",
+              "B23E4: missing",
+              "B23E5: missing",
+              "B23E6: missing",
+              "B23E7: missing"
+            ]
+          },
+          {
+            "block": 24,
+            "issues": [
+              "B24E0: missing",
+              "B24E1: missing",
+              "B24E2: missing",
+              "B24E3: missing",
+              "B24E4: missing",
+              "B24E5: missing",
+              "B24E6: missing",
+              "B24E7: missing"
+            ]
+          }
+        ]
+      },
+      "D-H (secondary)": {
+        "bootstrap": null,
+        "blocks": [],
+        "excluded_blocks": [
+          {
+            "block": 7,
+            "issues": [
+              "B07E0: missing",
+              "B07E1: missing",
+              "B07E2: missing",
+              "B07E3: missing",
+              "B07E4: missing",
+              "B07E5: missing",
+              "B07E6: missing",
+              "B07E7: missing"
+            ]
+          },
+          {
+            "block": 8,
+            "issues": [
+              "B08E0: missing",
+              "B08E1: missing",
+              "B08E2: missing",
+              "B08E3: missing",
+              "B08E4: missing",
+              "B08E5: missing",
+              "B08E6: missing",
+              "B08E7: missing"
+            ]
+          },
+          {
+            "block": 9,
+            "issues": [
+              "B09E0: missing",
+              "B09E1: missing",
+              "B09E2: missing",
+              "B09E3: missing",
+              "B09E4: missing",
+              "B09E5: missing",
+              "B09E6: missing",
+              "B09E7: missing"
+            ]
+          },
+          {
+            "block": 10,
+            "issues": [
+              "B10E0: missing",
+              "B10E1: missing",
+              "B10E2: missing",
+              "B10E3: missing",
+              "B10E4: missing",
+              "B10E5: missing",
+              "B10E6: missing",
+              "B10E7: missing"
+            ]
+          },
+          {
+            "block": 11,
+            "issues": [
+              "B11E0: missing",
+              "B11E1: missing",
+              "B11E2: missing",
+              "B11E3: missing",
+              "B11E4: missing",
+              "B11E5: missing",
+              "B11E6: missing",
+              "B11E7: missing"
+            ]
+          },
+          {
+            "block": 12,
+            "issues": [
+              "B12E0: missing",
+              "B12E1: missing",
+              "B12E2: missing",
+              "B12E3: missing",
+              "B12E4: missing",
+              "B12E5: missing",
+              "B12E6: missing",
+              "B12E7: missing"
+            ]
+          },
+          {
+            "block": 13,
+            "issues": [
+              "B13E0: missing",
+              "B13E1: missing",
+              "B13E2: missing",
+              "B13E3: missing",
+              "B13E4: missing",
+              "B13E5: missing",
+              "B13E6: missing",
+              "B13E7: missing"
+            ]
+          },
+          {
+            "block": 14,
+            "issues": [
+              "B14E0: missing",
+              "B14E1: missing",
+              "B14E2: missing",
+              "B14E3: missing",
+              "B14E4: missing",
+              "B14E5: missing",
+              "B14E6: missing",
+              "B14E7: missing"
+            ]
+          },
+          {
+            "block": 15,
+            "issues": [
+              "B15E0: missing",
+              "B15E1: missing",
+              "B15E2: missing",
+              "B15E3: missing",
+              "B15E4: missing",
+              "B15E5: missing",
+              "B15E6: missing",
+              "B15E7: missing"
+            ]
+          },
+          {
+            "block": 16,
+            "issues": [
+              "B16E0: missing",
+              "B16E1: missing",
+              "B16E2: missing",
+              "B16E3: missing",
+              "B16E4: missing",
+              "B16E5: missing",
+              "B16E6: missing",
+              "B16E7: missing"
+            ]
+          },
+          {
+            "block": 17,
+            "issues": [
+              "B17E0: missing",
+              "B17E1: missing",
+              "B17E2: missing",
+              "B17E3: missing",
+              "B17E4: missing",
+              "B17E5: missing",
+              "B17E6: missing",
+              "B17E7: missing"
+            ]
+          },
+          {
+            "block": 18,
+            "issues": [
+              "B18E0: missing",
+              "B18E1: missing",
+              "B18E2: missing",
+              "B18E3: missing",
+              "B18E4: missing",
+              "B18E5: missing",
+              "B18E6: missing",
+              "B18E7: missing"
+            ]
+          },
+          {
+            "block": 19,
+            "issues": [
+              "B19E0: missing",
+              "B19E1: missing",
+              "B19E2: missing",
+              "B19E3: missing",
+              "B19E4: missing",
+              "B19E5: missing",
+              "B19E6: missing",
+              "B19E7: missing"
+            ]
+          },
+          {
+            "block": 20,
+            "issues": [
+              "B20E0: missing",
+              "B20E1: missing",
+              "B20E2: missing",
+              "B20E3: missing",
+              "B20E4: missing",
+              "B20E5: missing",
+              "B20E6: missing",
+              "B20E7: missing"
+            ]
+          },
+          {
+            "block": 21,
+            "issues": [
+              "B21E0: missing",
+              "B21E1: missing",
+              "B21E2: missing",
+              "B21E3: missing",
+              "B21E4: missing",
+              "B21E5: missing",
+              "B21E6: missing",
+              "B21E7: missing"
+            ]
+          },
+          {
+            "block": 22,
+            "issues": [
+              "B22E0: missing",
+              "B22E1: missing",
+              "B22E2: missing",
+              "B22E3: missing",
+              "B22E4: missing",
+              "B22E5: missing",
+              "B22E6: missing",
+              "B22E7: missing"
+            ]
+          },
+          {
+            "block": 23,
+            "issues": [
+              "B23E0: missing",
+              "B23E1: missing",
+              "B23E2: missing",
+              "B23E3: missing",
+              "B23E4: missing",
+              "B23E5: missing",
+              "B23E6: missing",
+              "B23E7: missing"
+            ]
+          },
+          {
+            "block": 24,
+            "issues": [
+              "B24E0: missing",
+              "B24E1: missing",
+              "B24E2: missing",
+              "B24E3: missing",
+              "B24E4: missing",
+              "B24E5: missing",
+              "B24E6: missing",
+              "B24E7: missing"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

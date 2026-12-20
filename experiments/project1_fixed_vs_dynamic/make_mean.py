@@ -83,6 +83,9 @@ def build_mean(decisions_path: str, episodes_path: str, rows) -> dict:
 
 
 def main(argv=None):
+    for stream in (sys.stdout, sys.stderr):      # redirected output is cp949 on Korean Windows
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", required=True)
     ap.add_argument("--schedule", default=spec.DEFAULT_SCHEDULE)
