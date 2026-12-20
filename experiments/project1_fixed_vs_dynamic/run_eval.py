@@ -324,10 +324,12 @@ def _pos_z(agent_info) -> Optional[float]:
 
 
 def run_batch(env, brows: List[Row], policy_fn, manual, mean, writer: Optional[RunWriter],
-              reference_initials: Dict[str, dict], max_steps: int = 20000) -> List[dict]:
+              reference_initials: Dict[str, dict], max_steps: int = 20000,
+              fixed: Optional[Dict[str, Dict[str, np.ndarray]]] = None) -> List[dict]:
     """
     Play one batch to completion. Returns the 8 episode records.
     policy_fn(role, obs226) -> float32 (7,) deterministic policy output.
+    fixed: extra constant arms, arm name -> role -> vector (see spec.choose).
     """
     arm, stage, batch = brows[0].arm, brows[0].stage, brows[0].batch
     row_by_env = {r.ue_env_id: r for r in brows}
@@ -394,7 +396,7 @@ def run_batch(env, brows: List[Row], policy_fn, manual, mean, writer: Optional[R
                 raise ProtocolError(f"{aid}: role changed mid-match {role} → {now_role}")
             proposed = spec.validate_vector(
                 np.clip(np.asarray(policy_fn(role, o226), dtype=np.float32), -1.0, 1.0), f"{aid} proposed")
-            sent = spec.validate_vector(spec.choose(arm, role, proposed, manual, mean), f"{aid} sent")
+            sent = spec.validate_vector(spec.choose(arm, role, proposed, manual, mean, fixed), f"{aid} sent")
             actions[aid] = sent
             pending[aid] = (ei, role, o226, proposed, sent)
 

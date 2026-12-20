@@ -29,6 +29,37 @@ Secondary: D − H.
 closed: do not add matches to it or change the analysis. The step logs
 (`decisions.csv`, `initial.jsonl`, `ownership.csv`) are not in git.
 
+## Second experiment (r2): dynamic vs the best fixed candidate
+
+**Status: specified, not run (2026-12-21). No r2 match has been played.**
+
+r1 compared D with H and with M, the policy's own mean. r2 asks whether D also
+beats a fixed vector that was picked for performance. Spec:
+[design_r2.json](../../docs/improvement/design_r2.json),
+[schedule_r2.csv](../../docs/improvement/schedule_r2.csv) (written by
+`make_schedule_r2.py`).
+
+| Stage | Arms | Matches |
+|---|---|---:|
+| dev | `f000` `f025` `f050` `f075` `f100`: per role `(1 − t)·H + t·M`, t = 0 … 1 | 240 |
+| test | `dynamic`, `tuned` (the candidate fixed after dev) | 288 |
+
+The candidate with the highest mean Blue margin over its 48 dev matches is
+fixed (`select_fixed.py` → `selected.json`; ties go to the larger t; all 240
+dev matches must be valid). The test stage uses seeds no other match used.
+Primary result: **D − tuned**, analysed exactly as r1 (block means, bootstrap
+stratified by role composition, 10,000 replicates). The engine code is the
+same as r1. The five candidates lie on the line from H to M, so the result
+does not cover every possible fixed vector.
+
+```
+python run_eval.py --selftest
+python run_r2.py --stage dev  --out runs/r2     # 240 matches
+python select_fixed.py --run runs/r2            # fixes the candidate
+python run_r2.py --stage test --out runs/r2     # 288 matches
+python analyze_r2.py --run runs/r2
+```
+
 ## Requirements
 
 - A UE build of this repository **that includes the eval changes** (reset options,

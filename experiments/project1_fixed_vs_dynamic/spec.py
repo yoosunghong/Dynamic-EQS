@@ -136,7 +136,8 @@ SCHEDULE_COLUMNS = (
 )
 
 
-def load_schedule(path: str = DEFAULT_SCHEDULE) -> List[Row]:
+def load_schedule(path: str = DEFAULT_SCHEDULE, validate=None) -> List[Row]:
+    """validate: structural check to apply (default: validate_schedule, the r1 design)."""
     # utf-8-sig: the file carries a BOM, which would otherwise corrupt the first header.
     with open(path, encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
@@ -154,7 +155,7 @@ def load_schedule(path: str = DEFAULT_SCHEDULE) -> List[Row]:
                 ))
             except (TypeError, ValueError) as e:
                 raise SpecError(f"schedule line {line_no}: {e}") from e
-    validate_schedule(rows)
+    (validate or validate_schedule)(rows)
     return rows
 
 
@@ -311,13 +312,17 @@ def validate_vector(vec, what: str = "action") -> np.ndarray:
 
 
 def choose(arm: str, role: str, proposed: np.ndarray,
-           manual: Dict[str, np.ndarray], mean: Optional[Dict[str, np.ndarray]]) -> np.ndarray:
+           manual: Dict[str, np.ndarray], mean: Optional[Dict[str, np.ndarray]],
+           fixed: Optional[Dict[str, Dict[str, np.ndarray]]] = None) -> np.ndarray:
     """
     The vector actually sent. The policy is evaluated in every arm (same Python
     cost, and `proposed` is logged next to `sent`); only this substitution differs.
+    `fixed` maps extra arm names to per-role constants (the r2 candidates).
     """
     if arm == "dynamic":
         return proposed
+    if fixed is not None and arm in fixed:
+        return fixed[arm][role].copy()
     if arm in ("manual", "manual_repeat"):
         return manual[role].copy()
     if arm == "mean":

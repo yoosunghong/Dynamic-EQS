@@ -1,0 +1,115 @@
+{
+  "experiment": "r2: dynamic weights against the best of five fixed candidates",
+  "written": "2026-12-21, before any r2 match",
+  "map": "/Game/Game/Maps/Training/Crosscourt_5v5",
+  "checkpoint": "DE_Training/training_results/20260328_032546/best",
+  "order": [
+    "EnemyObjectiveProximity",
+    "AllyObjectiveProximity",
+    "CoverDensity",
+    "EnemyVisibility",
+    "AllyProximity",
+    "CombatRange",
+    "AssignedBaseProximity"
+  ],
+  "opponent": "scripted Red, tier 3 (as r1)",
+  "engine": "same code as r1; no random-stream separation, no extra scripted-AI reset",
+  "manual": {
+    "strike": [
+      0.6,
+      0.1,
+      0.4,
+      0.55,
+      0.2,
+      0.4,
+      -0.15
+    ],
+    "vanguard": [
+      0.7,
+      0.0,
+      0.1,
+      0.55,
+      0.2,
+      -0.5,
+      -0.2
+    ],
+    "support": [
+      0.0,
+      0.0,
+      0.5,
+      -0.2,
+      0.7,
+      0.3,
+      -0.1
+    ]
+  },
+  "mean": {
+    "strike": [
+      0.361372,
+      0.109167,
+      -0.119698,
+      0.083007,
+      0.029206,
+      0.020619,
+      0.050173
+    ],
+    "vanguard": [
+      0.400498,
+      -0.149251,
+      -0.048247,
+      -0.032966,
+      -0.111559,
+      0.094525,
+      0.04526
+    ],
+    "support": [
+      0.221424,
+      0.03707,
+      0.073394,
+      -0.130839,
+      -0.038426,
+      0.033863,
+      0.034275
+    ]
+  },
+  "mean_source": {
+    "path": "experiments/project1_fixed_vs_dynamic/runs/r1/mean.json",
+    "sha256": "5f3eb32781358be2db2def27f006bfdb4de7f7b36742d06ba66a3c57f6a93883",
+    "note": "M of r1: per-role mean of the checkpoint's outputs over the 24 r1 calibration matches"
+  },
+  "candidates": {
+    "f000": 0.0,
+    "f025": 0.25,
+    "f050": 0.5,
+    "f075": 0.75,
+    "f100": 1.0
+  },
+  "candidate_formula": "vector[role] = (1 - t) * manual[role] + t * mean[role]; f000 is H, f100 is M",
+  "selection": {
+    "stage": "dev",
+    "rule": "highest mean Blue score margin over the candidate's 48 dev matches; all 240 dev matches must be valid; ties go to the larger t",
+    "not_used": "no r1 match and no r2 test match is used to choose"
+  },
+  "test_arms": {
+    "dynamic": "deterministic policy output",
+    "tuned": "the selected candidate, sent every step"
+  },
+  "test_primary": "dynamic_minus_tuned_blue_score_margin",
+  "analysis": {
+    "pairing": "pair_id",
+    "unit": "block mean of the 8 pair differences",
+    "bootstrap": {
+      "replicates": 10000,
+      "seed": 20261219,
+      "strata": "role_phase, equal weight",
+      "interval": "2.5 / 97.5 percentiles"
+    },
+    "exclusion": "a block with a missing or invalid match is left out whole and re-run; low scores, EQS failures and draws are not reasons",
+    "reading": {
+      "interval_above_zero": "on this map, opponent and checkpoint the dynamic policy scored higher than the best of the five fixed candidates",
+      "interval_contains_zero": "this experiment does not separate the dynamic policy from the tuned fixed vector",
+      "interval_below_zero": "the tuned fixed vector scored higher than the dynamic policy"
+    }
+  },
+  "evaluation_only": true
+}
