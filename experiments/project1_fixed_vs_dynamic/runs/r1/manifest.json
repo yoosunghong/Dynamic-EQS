@@ -1,0 +1,62 @@
+{
+  "git_head": "7beaca22d65ae16ef9a4c83cb900ff9a3fd8ffc4",
+  "design_sha256": "f6a11d7556197e76d7349e4b38fa7678cab4082b02c80ad0e7e000b63718100b",
+  "schedule_sha256": "071557bafc973f02c1771969e8d9ed1f1a94a2129cfc19111994c81cf98aba49",
+  "checkpoint": "DE_Training/training_results/20260328_032546/best",
+  "checkpoint_sha256": {
+    "strike_policy/policy_state.pkl": "21eb579f8215a99f5f867b2829f0ea0a7f3a68d7228d160b6ea2724f977ef49f",
+    "strike_policy/rllib_checkpoint.json": "9eea5abc1203140c86e3d14c41f4401833e05985a6148393efd721f7c9c44661",
+    "support_policy/policy_state.pkl": "01a6197c9329aa441672d888fe65fd1cbf66234d363d17c0a6a6bd81c04b5235",
+    "support_policy/rllib_checkpoint.json": "9eea5abc1203140c86e3d14c41f4401833e05985a6148393efd721f7c9c44661",
+    "vanguard_policy/policy_state.pkl": "1ee0577a1c4c7f7b6423ee5fec03b5460a04b54869416cd37342e93021e85823",
+    "vanguard_policy/rllib_checkpoint.json": "9eea5abc1203140c86e3d14c41f4401833e05985a6148393efd721f7c9c44661"
+  },
+  "map": "/Game/Game/Maps/Training/Crosscourt_5v5",
+  "weight_order": [
+    "EnemyObjectiveProximity",
+    "AllyObjectiveProximity",
+    "CoverDensity",
+    "EnemyVisibility",
+    "AllyProximity",
+    "CombatRange",
+    "AssignedBaseProximity"
+  ],
+  "manual": {
+    "strike": [
+      0.6,
+      0.1,
+      0.4,
+      0.55,
+      0.2,
+      0.4,
+      -0.15
+    ],
+    "vanguard": [
+      0.7,
+      0.0,
+      0.1,
+      0.55,
+      0.2,
+      -0.5,
+      -0.2
+    ],
+    "support": [
+      0.0,
+      0.0,
+      0.5,
+      -0.2,
+      0.7,
+      0.3,
+      -0.1
+    ]
+  },
+  "git_dirty": false,
+  "sessions": [
+    {
+      "started": "2026-12-20T14:43:40",
+      "stage": "calibration",
+      "batches": null,
+      "host_port": "localhost:50051"
+    }
+  ]
+}
