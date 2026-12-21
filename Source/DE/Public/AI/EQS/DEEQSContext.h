@@ -91,6 +91,9 @@ class DE_API UEnvQueryContext_DECoverPoints : public UEnvQueryContext
 
 public:
 	virtual void ProvideContext(FEnvQueryInstance& QueryInstance, FEnvQueryContextData& ContextData) const override;
+
+	/** The cover positions a query owned by this agent (or its controller) is given. */
+	static void CollectCoverPositions(const AActor* QueryOwner, TArray<FVector>& CoverPositions);
 };
 
 /**

@@ -97,6 +97,48 @@ TOptional<FVector> UDynamicEQSExecutor::ExecuteQuerySynchronous()
 	return TOptional<FVector>();
 }
 
+bool UDynamicEQSExecutor::ProbeAllItems(const TArray<float>& InWeights, TArray<FVector>& OutLocations,
+	TArray<float>& OutScores, TArray<FName>& OutParamNames, TArray<float>& OutParamValues)
+{
+	OutLocations.Reset();
+	OutScores.Reset();
+	OutParamNames.Reset();
+	OutParamValues.Reset();
+
+	UEnvQueryManager* QueryManager = UEnvQueryManager::GetCurrent(GetWorld());
+	if (!QueryTemplate || !QueryManager)
+	{
+		return false;
+	}
+
+	// Same request construction as ExecuteQuerySynchronous, through the same function.
+	const FDynamicEQSWeightParameters Saved = CurrentWeights;
+	CurrentWeights = FDynamicEQSWeightParameters(InWeights);
+	FEnvQueryRequest QueryRequest(QueryTemplate, GetOwner());
+	ApplyWeightsToRequest(QueryRequest);
+	CurrentWeights = Saved;
+
+	for (int32 i = 0; i < InWeights.Num(); ++i)
+	{
+		OutParamNames.Add((WeightParamNames.IsValidIndex(i) && !WeightParamNames[i].IsNone())
+			? WeightParamNames[i]
+			: FName(*FString::Printf(TEXT("Weight%d"), i)));
+		OutParamValues.Add(InWeights[i] * WeightScaleFactor);
+	}
+
+	TSharedPtr<FEnvQueryResult> Result = QueryManager->RunInstantQuery(QueryRequest, EEnvQueryRunMode::AllMatching);
+	if (!Result.IsValid() || !Result->IsSuccessful())
+	{
+		return false;
+	}
+	for (int32 i = 0; i < Result->Items.Num(); ++i)
+	{
+		OutLocations.Add(Result->GetItemAsLocation(i));
+		OutScores.Add(Result->GetItemScore(i));
+	}
+	return OutLocations.Num() > 0;
+}
+
 void UDynamicEQSExecutor::OnQueryFinished(TSharedPtr<FEnvQueryResult> Result)
 {
 	TOptional<FVector> OutLoc;

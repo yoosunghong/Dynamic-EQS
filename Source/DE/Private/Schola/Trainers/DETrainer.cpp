@@ -14,6 +14,7 @@
 #include "Team/DEMatchManager.h"
 #include "Core/DETrainingGameMode.h"
 #include "Actors/DECapturePoint.h"
+#include "Components/DEScriptedAIComponent.h"
 
 ADETrainer::ADETrainer()
 {
@@ -969,6 +970,123 @@ void ADETrainer::GetInfo(TMap<FString, FString>& Info)
                 EQSTarget
             );
             Info.Add(TEXT("DistanceToTarget"), FString::Printf(TEXT("%.0f"), DistToTarget));
+        }
+    }
+
+    // ── Evaluation-only diagnostics (off in training: no extra per-step cost) ──
+    if (CachedScholaEnvironment && IsValid(CachedScholaEnvironment) && CachedScholaEnvironment->IsEvalMode())
+    {
+        Info.Add(TEXT("EvalMode"), TEXT("1"));
+        Info.Add(TEXT("EnvironmentId"), FString::FromInt(CachedScholaEnvironment->EnvironmentId));
+        Info.Add(TEXT("PairId"), CachedScholaEnvironment->GetEvalPairId());
+        Info.Add(TEXT("RolePhase"), FString::FromInt(CachedScholaEnvironment->GetEvalRolePhase()));
+        Info.Add(TEXT("OpponentTier"), FString::FromInt(CachedScholaEnvironment->GetEvalOpponentTier()));
+        if (CachedScholaEnvironment->HasBeenSeeded())
+        {
+            Info.Add(TEXT("SeedRaw"), FString::FromInt(CachedScholaEnvironment->GetLastRawSeed()));
+            Info.Add(TEXT("SeedEffective"), FString::FromInt(CachedScholaEnvironment->GetLastEffectiveSeed()));
+        }
+
+        if (CachedMatchManager)
+        {
+            // Terminal snapshot: latched by the match manager when the win
+            // condition fired, so late kills cannot move these values.
+            Info.Add(TEXT("MatchEndReason"), CachedMatchManager->GetMatchEndReason());
+            Info.Add(TEXT("MatchTime"), FString::Printf(TEXT("%.1f"), CachedMatchManager->GetFinalMatchTime()));
+            Info.Add(TEXT("FinalScore0"), FString::FromInt(CachedMatchManager->GetFinalTeamScore(0)));
+            Info.Add(TEXT("FinalScore1"), FString::FromInt(CachedMatchManager->GetFinalTeamScore(1)));
+            if (CachedMatchManager->HasMatchEnded())
+            {
+                Info.Add(TEXT("FinalWinnerTeamID"), FString::FromInt(CachedMatchManager->GetFinalWinnerTeamID()));
+            }
+
+            for (int32 TeamIdx = 0; TeamIdx < 2; ++TeamIdx)
+            {
+                Info.Add(FString::Printf(TEXT("ScoreKill%d"), TeamIdx),
+                    FString::FromInt(CachedMatchManager->GetScoreBySource(TeamIdx, ADEMatchManager::EScoreSource::Kill)));
+                Info.Add(FString::Printf(TEXT("ScoreCapture%d"), TeamIdx),
+                    FString::FromInt(CachedMatchManager->GetScoreBySource(TeamIdx, ADEMatchManager::EScoreSource::Capture)));
+                Info.Add(FString::Printf(TEXT("ScoreHold%d"), TeamIdx),
+                    FString::FromInt(CachedMatchManager->GetScoreBySource(TeamIdx, ADEMatchManager::EScoreSource::Hold)));
+                Info.Add(FString::Printf(TEXT("CPCount%d"), TeamIdx),
+                    FString::FromInt(CachedMatchManager->GetCachedCapturePointCount(TeamIdx)));
+            }
+
+            // Actual owner of every capture point, in EnvCapturePoints order
+            // (the same order AssignedBaseIndex and the base tokens use).
+            FString Owners;
+            FString Positions;
+            const TArray<ADECapturePoint*>& Points = CachedMatchManager->GetCapturePoints();
+            for (int32 i = 0; i < Points.Num(); ++i)
+            {
+                if (i > 0) { Owners.AppendChar(TEXT(',')); Positions.AppendChar(TEXT(';')); }
+                const ADECapturePoint* CP = Points[i];
+                Owners.Append(FString::FromInt(CP ? CP->GetOwnership() : -2));
+                const FVector P = CP ? CP->GetActorLocation() : FVector::ZeroVector;
+                Positions.Append(FString::Printf(TEXT("%.1f,%.1f,%.1f"), P.X, P.Y, P.Z));
+            }
+            Info.Add(TEXT("CPOwners"), Owners);
+            Info.Add(TEXT("CPPositions"), Positions);
+
+            // Both teams' start state, once per episode (first info after reset).
+            // Only RL-driven agents have trainers, so the scripted side would
+            // otherwise be invisible to the initial-state check.
+            // Entry: team:slot:class:x,y,z:yaw:hp:assignedBase:scripted:tier:tickInterval
+            if (CurrentEpisodeSteps == 0)
+            {
+                FString Roster;
+                for (int32 TeamIdx = 0; TeamIdx < 2; ++TeamIdx)
+                {
+                    for (ADEAgent* Member : CachedMatchManager->GetTeamAgents(TeamIdx))
+                    {
+                        if (!Member) continue;
+                        const UDEScriptedAIComponent* Scripted = Member->FindComponentByClass<UDEScriptedAIComponent>();
+                        const FVector M = Member->GetActorLocation();
+                        if (!Roster.IsEmpty()) Roster.AppendChar(TEXT('|'));
+                        Roster.Append(FString::Printf(TEXT("%d:%d:%d:%.2f,%.2f,%.2f:%.3f:%.6f:%d:%d:%d:%.4f"),
+                            TeamIdx, Member->AgentID, static_cast<int32>(Member->GetCommandedClass()),
+                            M.X, M.Y, M.Z, Member->GetActorRotation().Yaw,
+                            Member->GetHealthPercentage(), Member->AssignedBaseIndex,
+                            Member->bIsScriptedAI ? 1 : 0,
+                            (Member->bIsScriptedAI && Scripted) ? Scripted->GetDifficultyTier() : -1,
+                            (Member->bIsScriptedAI && Scripted) ? Scripted->PrimaryComponentTick.TickInterval : 0.0f));
+                    }
+                }
+                Info.Add(TEXT("Roster"), Roster);
+            }
+
+            Info.Add(TEXT("ScoreRules"), FString::Printf(TEXT("kill=%d,capture=%d,hold=%.3f,win=%d,duration=%.1f"),
+                CachedMatchManager->KillScorePoints, CachedMatchManager->CaptureScorePoints,
+                CachedMatchManager->PassiveIncomeRate, CachedMatchManager->WinScoreThreshold,
+                CachedMatchManager->MaxMatchDuration));
+        }
+
+        if (ControlledCharacter)
+        {
+            const FVector Loc = ControlledCharacter->GetActorLocation();
+            Info.Add(TEXT("Pos"), FString::Printf(TEXT("%.2f,%.2f,%.2f"), Loc.X, Loc.Y, Loc.Z));
+            Info.Add(TEXT("Yaw"), FString::Printf(TEXT("%.3f"), ControlledCharacter->GetActorRotation().Yaw));
+            Info.Add(TEXT("TeamID"), FString::FromInt(ControlledCharacter->GetTeamID_Implementation()));
+            Info.Add(TEXT("SlotId"), FString::FromInt(ControlledCharacter->AgentID));
+            Info.Add(TEXT("HealthPct"), FString::Printf(TEXT("%.6f"), ControlledCharacter->GetHealthPercentage()));
+            Info.Add(TEXT("AssignedBaseIndex"), FString::FromInt(ControlledCharacter->AssignedBaseIndex));
+            Info.Add(TEXT("IsScriptedAI"), ControlledCharacter->bIsScriptedAI ? TEXT("true") : TEXT("false"));
+
+            // What the engine actually received and what the query did with it.
+            const TArray<float> Recv = ControlledCharacter->GetEQSWeights().ToArray();
+            FString RecvStr;
+            for (int32 i = 0; i < Recv.Num(); ++i)
+            {
+                if (i > 0) RecvStr.AppendChar(TEXT(','));
+                RecvStr.Append(FString::Printf(TEXT("%.6f"), Recv[i]));
+            }
+            Info.Add(TEXT("RecvWeights"), RecvStr);
+            Info.Add(TEXT("EQSSuccess"), ControlledCharacter->WasLastEQSQuerySuccessful() ? TEXT("true") : TEXT("false"));
+            Info.Add(TEXT("EQSQueries"), FString::FromInt(ControlledCharacter->GetEQSQueryCount()));
+            Info.Add(TEXT("EQSFallbacks"), FString::FromInt(ControlledCharacter->GetEQSFallbackCount()));
+            Info.Add(TEXT("MoveResult"), FString::FromInt(ControlledCharacter->GetLastMoveRequestResult()));
+            const FVector Tgt = ControlledCharacter->GetLastEQSTargetLocation();
+            Info.Add(TEXT("EQSTarget"), FString::Printf(TEXT("%.1f,%.1f,%.1f"), Tgt.X, Tgt.Y, Tgt.Z));
         }
     }
 

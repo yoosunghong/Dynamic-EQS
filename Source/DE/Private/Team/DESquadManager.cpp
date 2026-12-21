@@ -151,12 +151,16 @@ void UDESquadManager::SampleRandomTacticalPlay(const TArray<ADEAgent*>& TeamAgen
 		EDEClassType::Support
 	};
 
+	// Evaluation pins the offset so paired matches get identical compositions;
+	// training keeps rotating with the episode counter.
+	const int32 WheelOffset = (FixedRolePhase >= 0) ? FixedRolePhase : EpisodeCount;
+
 	TArray<EDEClassType> Roles;
 	Roles.SetNum(5);
 	int32 nA = 0, nD = 0, nS = 0;
 	for (int32 i = 0; i < 5; i++)
 	{
-		const EDEClassType S = ClassWheel[(i + EpisodeCount) % 3];
+		const EDEClassType S = ClassWheel[(i + WheelOffset) % 3];
 		Roles[i] = S;
 		if      (S == EDEClassType::Strike) nA++;
 		else if (S == EDEClassType::Vanguard)  nD++;

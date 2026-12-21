@@ -77,6 +77,14 @@ public:
 	 */
 	TOptional<FVector> ExecuteQuerySynchronous();
 
+	/**
+	 * Diagnostic: run the query once with the given weights and return every surviving item with
+	 * its score, plus the named float parameters that were put on the request. Does not touch the
+	 * stored weights or the last result, so it can be called between normal queries.
+	 */
+	bool ProbeAllItems(const TArray<float>& InWeights, TArray<FVector>& OutLocations,
+		TArray<float>& OutScores, TArray<FName>& OutParamNames, TArray<float>& OutParamValues);
+
 protected:
 	virtual void BeginPlay() override;
 

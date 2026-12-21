@@ -54,7 +54,23 @@ public:
 	virtual void Reset_Implementation(TMap<FString, FInitialAgentState>& OutAgentState) override;
 	virtual void Step_Implementation(const TMap<FString, FInstancedStruct>& InActions, TMap<FString, FAgentState>& OutAgentStates) override;
 	virtual void SeedEnvironment_Implementation(int Seed) override;
-	virtual void SetEnvironmentOptions_Implementation(const TMap<FString, FString>& Options) override {}
+	/**
+	 * Evaluation-only reset options (sent by the Python evaluator, never by training):
+	 *   EvalMode     "1" enables the options below, "0" restores training behaviour
+	 *   PairId       opaque label echoed back in info (identifies paired matches)
+	 *   RolePhase    0..2 — slot i plays [Strike, Vanguard, Support][(i + phase) % 3]
+	 *   OpponentTier 0..3 — scripted opponent difficulty tier
+	 * Schola applies options before Reset(), so they take effect on that reset.
+	 */
+	virtual void SetEnvironmentOptions_Implementation(const TMap<FString, FString>& Options) override;
+
+	FORCEINLINE bool           IsEvalMode() const           { return bEvalMode; }
+	FORCEINLINE const FString& GetEvalPairId() const        { return EvalPairId; }
+	FORCEINLINE int32          GetEvalRolePhase() const     { return EvalRolePhase; }
+	FORCEINLINE int32          GetEvalOpponentTier() const  { return EvalOpponentTier; }
+	FORCEINLINE bool           HasBeenSeeded() const        { return bSeeded; }
+	FORCEINLINE int32          GetLastRawSeed() const       { return LastRawSeed; }
+	FORCEINLINE int32          GetLastEffectiveSeed() const { return LastEffectiveSeed; }
 
 
 	//==========================================================================
@@ -168,6 +184,17 @@ protected:
 	FRandomStream EnvRandomStream;
 
 	bool bMatchEnded = false;
+
+	/** Evaluation options from the last SetEnvironmentOptions() call */
+	bool    bEvalMode = false;
+	FString EvalPairId;
+	int32   EvalRolePhase = -1;
+	int32   EvalOpponentTier = -1;
+
+	/** Seed bookkeeping so the evaluator can verify what the engine applied */
+	bool  bSeeded = false;
+	int32 LastRawSeed = 0;
+	int32 LastEffectiveSeed = 0;
 
 private:
 	/**

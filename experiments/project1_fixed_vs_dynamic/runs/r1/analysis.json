@@ -1,0 +1,300 @@
+{
+  "run": "E:\\Github\\dynamic-eqs\\experiments\\project1_fixed_vs_dynamic\\runs\\r1",
+  "pilot": {
+    "arms": {
+      "dynamic": {
+        "matches": 24,
+        "blue_margin_mean": 91.5,
+        "blue_margin_sd": 209.69978540761554,
+        "win": 16,
+        "loss": 8,
+        "draw": 0,
+        "hold_score_diff_mean": 84.83333333333333
+      },
+      "manual": {
+        "matches": 24,
+        "blue_margin_mean": -232.20833333333334,
+        "blue_margin_sd": 185.76539181747887,
+        "win": 3,
+        "loss": 21,
+        "draw": 0,
+        "hold_score_diff_mean": -173.875
+      },
+      "manual_repeat": {
+        "matches": 24,
+        "blue_margin_mean": -327.25,
+        "blue_margin_sd": 108.37946620855897,
+        "win": 0,
+        "loss": 24,
+        "draw": 0,
+        "hold_score_diff_mean": -253.08333333333334
+      },
+      "mean": {
+        "matches": 24,
+        "blue_margin_mean": 58.75,
+        "blue_margin_sd": 266.5145807252024,
+        "win": 16,
+        "loss": 8,
+        "draw": 0,
+        "hold_score_diff_mean": 56.25
+      }
+    },
+    "h_repeat": {
+      "pairs": 24,
+      "mean_abs_margin_diff": 183.625,
+      "max_abs_margin_diff": 527.0,
+      "winner_agreement": 0.875
+    }
+  },
+  "test": {
+    "arms": {
+      "dynamic": {
+        "matches": 144,
+        "blue_margin_mean": 146.17361111111111,
+        "blue_margin_sd": 243.56103268259918,
+        "win": 101,
+        "loss": 43,
+        "draw": 0,
+        "hold_score_diff_mean": 128.53472222222223
+      },
+      "manual": {
+        "matches": 144,
+        "blue_margin_mean": -292.71527777777777,
+        "blue_margin_sd": 182.36226388546726,
+        "win": 9,
+        "loss": 135,
+        "draw": 0,
+        "hold_score_diff_mean": -231.88194444444446
+      },
+      "mean": {
+        "matches": 144,
+        "blue_margin_mean": 80.25,
+        "blue_margin_sd": 248.1581522567182,
+        "win": 96,
+        "loss": 48,
+        "draw": 0,
+        "hold_score_diff_mean": 68.86111111111111
+      }
+    },
+    "contrasts": {
+      "D-M (primary)": {
+        "bootstrap": {
+          "estimate": 65.9236111111111,
+          "ci95": [
+            19.45798611111111,
+            115.02187499999998
+          ],
+          "blocks_per_composition": {
+            "0": 6,
+            "1": 6,
+            "2": 6
+          },
+          "n_blocks": 18,
+          "n_boot": 10000
+        },
+        "blocks": [
+          {
+            "block": 7,
+            "role_phase": 2,
+            "mean": -55.625
+          },
+          {
+            "block": 8,
+            "role_phase": 0,
+            "mean": -110.75
+          },
+          {
+            "block": 9,
+            "role_phase": 1,
+            "mean": 42.5
+          },
+          {
+            "block": 10,
+            "role_phase": 0,
+            "mean": -99.125
+          },
+          {
+            "block": 11,
+            "role_phase": 2,
+            "mean": 189.125
+          },
+          {
+            "block": 12,
+            "role_phase": 2,
+            "mean": -10.0
+          },
+          {
+            "block": 13,
+            "role_phase": 0,
+            "mean": -33.0
+          },
+          {
+            "block": 14,
+            "role_phase": 1,
+            "mean": 69.0
+          },
+          {
+            "block": 15,
+            "role_phase": 0,
+            "mean": 198.0
+          },
+          {
+            "block": 16,
+            "role_phase": 0,
+            "mean": 48.75
+          },
+          {
+            "block": 17,
+            "role_phase": 2,
+            "mean": 127.375
+          },
+          {
+            "block": 18,
+            "role_phase": 1,
+            "mean": 27.25
+          },
+          {
+            "block": 19,
+            "role_phase": 2,
+            "mean": 263.125
+          },
+          {
+            "block": 20,
+            "role_phase": 0,
+            "mean": 104.125
+          },
+          {
+            "block": 21,
+            "role_phase": 1,
+            "mean": 1.375
+          },
+          {
+            "block": 22,
+            "role_phase": 1,
+            "mean": 273.25
+          },
+          {
+            "block": 23,
+            "role_phase": 2,
+            "mean": 57.875
+          },
+          {
+            "block": 24,
+            "role_phase": 1,
+            "mean": 93.375
+          }
+        ],
+        "excluded_blocks": []
+      },
+      "D-H (secondary)": {
+        "bootstrap": {
+          "estimate": 438.88888888888886,
+          "ci95": [
+            399.1729166666667,
+            481.21545138888894
+          ],
+          "blocks_per_composition": {
+            "0": 6,
+            "1": 6,
+            "2": 6
+          },
+          "n_blocks": 18,
+          "n_boot": 10000
+        },
+        "blocks": [
+          {
+            "block": 7,
+            "role_phase": 2,
+            "mean": 450.875
+          },
+          {
+            "block": 8,
+            "role_phase": 0,
+            "mean": 179.875
+          },
+          {
+            "block": 9,
+            "role_phase": 1,
+            "mean": 425.0
+          },
+          {
+            "block": 10,
+            "role_phase": 0,
+            "mean": 254.0
+          },
+          {
+            "block": 11,
+            "role_phase": 2,
+            "mean": 605.75
+          },
+          {
+            "block": 12,
+            "role_phase": 2,
+            "mean": 470.625
+          },
+          {
+            "block": 13,
+            "role_phase": 0,
+            "mean": 286.625
+          },
+          {
+            "block": 14,
+            "role_phase": 1,
+            "mean": 418.75
+          },
+          {
+            "block": 15,
+            "role_phase": 0,
+            "mean": 437.0
+          },
+          {
+            "block": 16,
+            "role_phase": 0,
+            "mean": 307.625
+          },
+          {
+            "block": 17,
+            "role_phase": 2,
+            "mean": 415.0
+          },
+          {
+            "block": 18,
+            "role_phase": 1,
+            "mean": 437.875
+          },
+          {
+            "block": 19,
+            "role_phase": 2,
+            "mean": 729.375
+          },
+          {
+            "block": 20,
+            "role_phase": 0,
+            "mean": 332.0
+          },
+          {
+            "block": 21,
+            "role_phase": 1,
+            "mean": 538.875
+          },
+          {
+            "block": 22,
+            "role_phase": 1,
+            "mean": 581.0
+          },
+          {
+            "block": 23,
+            "role_phase": 2,
+            "mean": 451.0
+          },
+          {
+            "block": 24,
+            "role_phase": 1,
+            "mean": 578.75
+          }
+        ],
+        "excluded_blocks": []
+      }
+    }
+  }
+}

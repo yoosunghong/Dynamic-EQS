@@ -22,6 +22,12 @@
 #include "DrawDebugHelpers.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Animation/AnimInstance.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "EQS/DynamicEQSExecutor.h"
+#include "AI/EQS/DEEQSContext.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 
 
 
@@ -94,6 +100,13 @@ void ADEMatchManager::BeginPlay()
 	GetWorld()->GetTimerManager().SetTimer(
 		MatchConditionTimerHandle, this, &ADEMatchManager::MatchConditionTimerTick, 1.0f, true);
 
+	// Diagnostic run only: probe how each EQS weight axis changes the candidate scores.
+	if (FParse::Param(FCommandLine::Get(), TEXT("EQSAxisProbe")))
+	{
+		GetWorld()->GetTimerManager().SetTimer(
+			EQSAxisProbeTimerHandle, this, &ADEMatchManager::RunEQSAxisProbe, 30.0f, true, 12.0f);
+	}
+
 	// In standalone/inference mode there is no ADEScholaEnvironment to call
 	// CapturePointInitialize(), so we do it here ourselves.
 	if (bStandaloneMode)
@@ -164,6 +177,10 @@ void ADEMatchManager::MatchConditionTimerTick()
 
 	MatchTimer += DeltaTime;
 
+	// Pay passive income on what each team owns right now, not on a count
+	// cached at the last capture event (a point can go neutral in between).
+	RecountCapturePoints();
+
 	// ── Passive income (1 pt/s per owned capture point) ──
 	for (auto& Pair : TeamStates)
 	{
@@ -174,7 +191,7 @@ void ADEMatchManager::MatchConditionTimerTick()
 			const int32 Earned = FMath::RoundToInt(OwnedPoints * PassiveIncomeRate * DeltaTime);
 			if (Earned > 0)
 			{
-				AddTeamScore(TeamID, Earned);
+				AddTeamScoreFrom(TeamID, Earned, EScoreSource::Hold);
 			}
 		}
 	}
@@ -190,7 +207,7 @@ void ADEMatchManager::MatchConditionTimerTick()
 					TEXT("[DEMatchManager] Env %d: Team %d reached score %d (threshold %d). Ending episode."),
 					EnvID, TeamID, TeamScores[TeamID], WinScoreThreshold);
 
-				FinalWinnerTeamID = TeamID;
+				LatchMatchEnd(TEXT("ScoreThreshold"), TeamID);
 
 				StopMatchTimer();
 				OnMatchConditionMet.Broadcast(EDEMatchState::TeamWon, TeamID);
@@ -207,7 +224,7 @@ void ADEMatchManager::MatchConditionTimerTick()
 			? EDEMatchState::TeamWon
 			: EDEMatchState::TimeExpired;
 
-		FinalWinnerTeamID = LeadTeam;
+		LatchMatchEnd(TEXT("Timeout"), LeadTeam);
 
 		UE_LOG(LogTemp, Warning,
 			TEXT("[DEMatchManager] Env %d: Timeout — Scores [%d, %d], winner=%d"),
@@ -400,6 +417,16 @@ void ADEMatchManager::ResetScores()
 	TeamScores[0] = 0;
 	TeamScores[1] = 0;
 	FinalWinnerTeamID = -2;
+	for (int32 T = 0; T < 2; ++T)
+	{
+		FinalTeamScores[T] = 0;
+		for (int32 S = 0; S < static_cast<int32>(EScoreSource::Num); ++S)
+		{
+			ScoreBySource[T][S] = 0;
+		}
+	}
+	FinalMatchTime = 0.0f;
+	MatchEndReason.Reset();
 	UE_LOG(LogTemp, Log, TEXT("[DEMatchManager] Env %d: Team scores reset"), EnvID);
 }
 
@@ -410,6 +437,55 @@ void ADEMatchManager::OnScoreChanged_Widget(int32 TeamID, int32 NewScore)
 		if (UDEMatchScoreWidget* W = Cast<UDEMatchScoreWidget>(ScoreWidgetComponent->GetWidget()))
 		{
 			W->UpdateScore(TeamID, NewScore);
+		}
+	}
+}
+
+void ADEMatchManager::AddTeamScoreFrom(int32 TeamID, int32 Points, EScoreSource Source)
+{
+	if (TeamID < 0 || TeamID > 1) return;
+	// Kills and captures that land after the match ended must not move the
+	// score the evaluator reads; training keeps its existing behaviour because
+	// the terminal snapshot is latched separately.
+	if (!HasMatchEnded())
+	{
+		ScoreBySource[TeamID][static_cast<int32>(Source)] += Points;
+	}
+	AddTeamScore(TeamID, Points);
+}
+
+void ADEMatchManager::LatchMatchEnd(const TCHAR* Reason, int32 WinnerTeamID)
+{
+	FinalWinnerTeamID  = WinnerTeamID;
+	FinalTeamScores[0] = TeamScores[0];
+	FinalTeamScores[1] = TeamScores[1];
+	FinalMatchTime     = MatchTimer;
+	MatchEndReason     = Reason;
+}
+
+void ADEMatchManager::RecountCapturePoints()
+{
+	for (auto& Pair : TeamStates)
+	{
+		Pair.Value.CapturePointCount = 0;
+	}
+	for (const ADECapturePoint* CP : EnvCapturePoints)
+	{
+		if (!CP) continue;
+		if (FDETeamState* State = TeamStates.Find(CP->GetOwnership()))
+		{
+			State->CapturePointCount++;
+		}
+	}
+}
+
+void ADEMatchManager::SetFixedRolePhase(int32 Phase)
+{
+	for (const FDETeamConfiguration& Conf : TeamConfigs)
+	{
+		if (UDESquadManager* Commander = GetSquadCommander(Conf.TeamID))
+		{
+			Commander->SetFixedRolePhase(Phase);
 		}
 	}
 }
@@ -462,7 +538,28 @@ void ADEMatchManager::ResetTeams()
 		TeamStates[TeamID].ActiveAgents.Add(Agent);
 
 		const FVector SpawnLoc = GetRandomSpawnPoint(GetTeamSpawnLocation(TeamID), SpawnRadius);
-		Agent->SetActorLocation(SpawnLoc);
+
+		// Facing and velocity must not carry over from the previous episode:
+		// the same seed has to produce the same start.
+		FRotator SpawnRot = Agent->GetActorRotation();
+		for (const FDETeamConfiguration& Conf : TeamConfigs)
+		{
+			if (Conf.TeamID == TeamID && Conf.DESpawnArea)
+			{
+				SpawnRot = Conf.DESpawnArea->GetSpawnRotation();
+				break;
+			}
+		}
+		if (UCharacterMovementComponent* MoveComp = Agent->GetCharacterMovement())
+		{
+			MoveComp->StopMovementImmediately();
+		}
+		Agent->SetActorLocationAndRotation(SpawnLoc, SpawnRot, false, nullptr, ETeleportType::TeleportPhysics);
+		if (AController* Ctrl = Agent->GetController())
+		{
+			Ctrl->StopMovement();
+			Ctrl->SetControlRotation(SpawnRot);
+		}
 		Agent->ResetCharacter();
 	}
 
@@ -489,6 +586,141 @@ void ADEMatchManager::ResetTeams()
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("[DEMatchManager] Reset complete — %d active agents"), AllAgents.Num());
+}
+
+void ADEMatchManager::RunEQSAxisProbe()
+{
+	// Cover isolation, every environment: which cover points does one of this court's agents get,
+	// and where do this court's agents stand.
+	if (EQSAxisProbeRuns == 0)
+	{
+		FBox CoverBox(ForceInit), AgentBox(ForceInit);
+		TArray<FVector> Covers;
+		for (const ADEAgent* Agent : AllAgents)
+		{
+			if (Agent)
+			{
+				if (Covers.Num() == 0)
+				{
+					UEnvQueryContext_DECoverPoints::CollectCoverPositions(Agent, Covers);
+				}
+				AgentBox += Agent->GetActorLocation();
+			}
+		}
+		for (const FVector& C : Covers)
+		{
+			CoverBox += C;
+		}
+		UE_LOG(LogTemp, Warning,
+			TEXT("[CoverProbe] env=%d covers=%d cover_x=%.0f..%.0f cover_y=%.0f..%.0f agents_x=%.0f..%.0f agents_y=%.0f..%.0f"),
+			EnvID, Covers.Num(), CoverBox.Min.X, CoverBox.Max.X, CoverBox.Min.Y, CoverBox.Max.Y,
+			AgentBox.Min.X, AgentBox.Max.X, AgentBox.Min.Y, AgentBox.Max.Y);
+	}
+
+	if (EnvID != 0)
+	{
+		++EQSAxisProbeRuns;
+		GetWorld()->GetTimerManager().ClearTimer(EQSAxisProbeTimerHandle);
+		return;   // the axis probe itself: one environment is enough, the query asset is shared
+	}
+
+	const TArray<FName> AxisNames = FDEEQSWeightParameters::GetParamNames();
+	const int32 NumAxes = FDEEQSWeightParameters::NumWeights;
+
+	auto KeyOf = [](const FVector& L)
+	{
+		return FIntVector(FMath::RoundToInt(L.X), FMath::RoundToInt(L.Y), FMath::RoundToInt(L.Z));
+	};
+
+	// Repeats so that later probes see enemies in range and captured points.
+	const float Now = GetWorld()->GetTimeSeconds();
+	const bool bFirst = EQSAxisProbeRuns++ == 0;
+	if (EQSAxisProbeRuns >= 5)
+	{
+		GetWorld()->GetTimerManager().ClearTimer(EQSAxisProbeTimerHandle);
+	}
+
+	FString Csv = !bFirst ? TEXT("") : TEXT("time,agent,team,scripted,class,nearest_enemy_uu,pos_x,pos_y,pos_z,axis,axis_name,value,param_name,param_value,")
+		TEXT("ok,items,items_in_baseline,changed_items,max_abs_delta,mean_abs_delta,best_x,best_y,best_z,best_moved_uu\n");
+	int32 Rows = 0;
+
+	for (ADEAgent* Agent : AllAgents)
+	{
+		if (!Agent || !Agent->IsAlive() || !Agent->EQSExecutor)
+		{
+			continue;
+		}
+		UDynamicEQSExecutor* Exec = Agent->EQSExecutor;
+
+		TArray<float> Zero;
+		Zero.Init(0.0f, NumAxes);
+		TArray<FVector> BaseLocs, Locs;
+		TArray<float> BaseScores, Scores, ParamValues;
+		TArray<FName> ParamNames;
+		const bool bBaseOk = Exec->ProbeAllItems(Zero, BaseLocs, BaseScores, ParamNames, ParamValues);
+
+		TMap<FIntVector, float> BaseByKey;
+		for (int32 i = 0; i < BaseLocs.Num(); ++i)
+		{
+			BaseByKey.Add(KeyOf(BaseLocs[i]), BaseScores[i]);
+		}
+		const FVector BaseBest = BaseLocs.Num() > 0 ? BaseLocs[0] : FVector::ZeroVector;
+		const FVector Pos = Agent->GetActorLocation();
+		float NearestEnemy = -1.0f;
+		for (const ADEAgent* Other : AllAgents)
+		{
+			if (Other && Other->IsAlive() && Other->GetTeamID_Implementation() != Agent->GetTeamID_Implementation())
+			{
+				const float D = FVector::Dist(Pos, Other->GetActorLocation());
+				NearestEnemy = NearestEnemy < 0.0f ? D : FMath::Min(NearestEnemy, D);
+			}
+		}
+		const FString Prefix = FString::Printf(TEXT("%.1f,%s,%d,%d,%s,%.0f,%.1f,%.1f,%.1f"),
+			Now, *Agent->GetName(), Agent->GetTeamID_Implementation(), Agent->bIsScriptedAI ? 1 : 0,
+			*UEnum::GetValueAsString(Agent->GetCommandedClass()), NearestEnemy, Pos.X, Pos.Y, Pos.Z);
+
+		Csv += FString::Printf(TEXT("%s,-1,baseline,0,,0,%d,%d,%d,0,0,0,%.1f,%.1f,%.1f,0\n"),
+			*Prefix, bBaseOk ? 1 : 0, BaseLocs.Num(), BaseLocs.Num(), BaseBest.X, BaseBest.Y, BaseBest.Z);
+		++Rows;
+
+		for (int32 Axis = 0; Axis < NumAxes; ++Axis)
+		{
+			for (const float Value : { -1.0f, 1.0f })
+			{
+				TArray<float> W = Zero;
+				W[Axis] = Value;
+				const bool bOk = Exec->ProbeAllItems(W, Locs, Scores, ParamNames, ParamValues);
+
+				int32 Shared = 0, Changed = 0;
+				float MaxDelta = 0.0f, SumDelta = 0.0f;
+				for (int32 i = 0; i < Locs.Num(); ++i)
+				{
+					if (const float* Base = BaseByKey.Find(KeyOf(Locs[i])))
+					{
+						const float Delta = FMath::Abs(Scores[i] - *Base);
+						++Shared;
+						Changed += Delta > 1e-5f ? 1 : 0;
+						MaxDelta = FMath::Max(MaxDelta, Delta);
+						SumDelta += Delta;
+					}
+				}
+				const FVector Best = Locs.Num() > 0 ? Locs[0] : FVector::ZeroVector;
+				Csv += FString::Printf(TEXT("%s,%d,%s,%.0f,%s,%.4f,%d,%d,%d,%d,%.6f,%.6f,%.1f,%.1f,%.1f,%.1f\n"),
+					*Prefix, Axis, *AxisNames[Axis].ToString(), Value,
+					ParamNames.IsValidIndex(Axis) ? *ParamNames[Axis].ToString() : TEXT(""),
+					ParamValues.IsValidIndex(Axis) ? ParamValues[Axis] : 0.0f,
+					bOk ? 1 : 0, Locs.Num(), Shared, Changed, MaxDelta,
+					Shared > 0 ? SumDelta / Shared : 0.0f, Best.X, Best.Y, Best.Z,
+					(bOk && bBaseOk) ? FVector::Dist(Best, BaseBest) : -1.0f);
+				++Rows;
+			}
+		}
+	}
+
+	const FString Path = FPaths::ProjectSavedDir() / TEXT("EQSAxisProbe.csv");
+	FFileHelper::SaveStringToFile(Csv, *Path, FFileHelper::EEncodingOptions::AutoDetect, &IFileManager::Get(),
+		bFirst ? FILEWRITE_None : FILEWRITE_Append);
+	UE_LOG(LogTemp, Warning, TEXT("[EQSAxisProbe] run %d: wrote %d rows to %s"), EQSAxisProbeRuns, Rows, *Path);
 }
 
 void ADEMatchManager::DestroyAllAgents()
@@ -693,7 +925,7 @@ void ADEMatchManager::RegisterKill(const FDEDeathEventData& DeathEvent)
 	// Award match score to the killing team
 	if (KillerTeamID >= 0 && KillerTeamID != VictimTeamID && KillScorePoints > 0)
 	{
-		AddTeamScore(KillerTeamID, KillScorePoints);
+		AddTeamScoreFrom(KillerTeamID, KillScorePoints, EScoreSource::Kill);
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("[DEMatchManager] Env %d: Kill — Killer Team %d → Victim Team %d | Scores: [%d, %d]"),
@@ -745,6 +977,16 @@ void ADEMatchManager::ResetEnvironment()
 {
 	ResetTeams();
 	ResetCapturePoint();
+
+	// ResetTeams() zeroed the cached owner counts before the points were put
+	// back to their InitialOwner, and it re-rolled roles and spawn positions
+	// without refreshing base assignments. Both must be current before the
+	// first observation of the new episode is taken.
+	RecountCapturePoints();
+	for (const FDETeamConfiguration& Conf : TeamConfigs)
+	{
+		AssignBasesToAgents(Conf.TeamID);
+	}
 }
 
 void ADEMatchManager::OnPointCaptured(int32 PreviousTeam, int32 NewTeam)
@@ -753,24 +995,12 @@ void ADEMatchManager::OnPointCaptured(int32 PreviousTeam, int32 NewTeam)
 		EnvID, PreviousTeam, NewTeam, TeamScores[0], TeamScores[1]);
 
 	// Update CapturePointCount for both teams
-	for (auto& Pair : TeamStates)
-	{
-		Pair.Value.CapturePointCount = 0;
-	}
-	for (const ADECapturePoint* CP : EnvCapturePoints)
-	{
-		if (!CP) continue;
-		const int32 InOwner = CP->GetOwnership();
-		if (FDETeamState* State = TeamStates.Find(InOwner))
-		{
-			State->CapturePointCount++;
-		}
-	}
+	RecountCapturePoints();
 
 	// Award match score to the capturing team
 	if (NewTeam >= 0 && CaptureScorePoints > 0)
 	{
-		AddTeamScore(NewTeam, CaptureScorePoints);
+		AddTeamScoreFrom(NewTeam, CaptureScorePoints, EScoreSource::Capture);
 	}
 
 	if (!RewardCalculator || !RewardCalculator->RewardData) return;

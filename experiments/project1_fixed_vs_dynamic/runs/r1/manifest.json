@@ -1,0 +1,117 @@
+{
+  "git_head": "7beaca22d65ae16ef9a4c83cb900ff9a3fd8ffc4",
+  "design_sha256": "f6a11d7556197e76d7349e4b38fa7678cab4082b02c80ad0e7e000b63718100b",
+  "schedule_sha256": "071557bafc973f02c1771969e8d9ed1f1a94a2129cfc19111994c81cf98aba49",
+  "checkpoint": "DE_Training/training_results/20260328_032546/best",
+  "checkpoint_sha256": {
+    "strike_policy/policy_state.pkl": "21eb579f8215a99f5f867b2829f0ea0a7f3a68d7228d160b6ea2724f977ef49f",
+    "strike_policy/rllib_checkpoint.json": "9eea5abc1203140c86e3d14c41f4401833e05985a6148393efd721f7c9c44661",
+    "support_policy/policy_state.pkl": "01a6197c9329aa441672d888fe65fd1cbf66234d363d17c0a6a6bd81c04b5235",
+    "support_policy/rllib_checkpoint.json": "9eea5abc1203140c86e3d14c41f4401833e05985a6148393efd721f7c9c44661",
+    "vanguard_policy/policy_state.pkl": "1ee0577a1c4c7f7b6423ee5fec03b5460a04b54869416cd37342e93021e85823",
+    "vanguard_policy/rllib_checkpoint.json": "9eea5abc1203140c86e3d14c41f4401833e05985a6148393efd721f7c9c44661"
+  },
+  "map": "/Game/Game/Maps/Training/Crosscourt_5v5",
+  "weight_order": [
+    "EnemyObjectiveProximity",
+    "AllyObjectiveProximity",
+    "CoverDensity",
+    "EnemyVisibility",
+    "AllyProximity",
+    "CombatRange",
+    "AssignedBaseProximity"
+  ],
+  "manual": {
+    "strike": [
+      0.6,
+      0.1,
+      0.4,
+      0.55,
+      0.2,
+      0.4,
+      -0.15
+    ],
+    "vanguard": [
+      0.7,
+      0.0,
+      0.1,
+      0.55,
+      0.2,
+      -0.5,
+      -0.2
+    ],
+    "support": [
+      0.0,
+      0.0,
+      0.5,
+      -0.2,
+      0.7,
+      0.3,
+      -0.1
+    ]
+  },
+  "git_dirty": false,
+  "sessions": [
+    {
+      "started": "2026-12-20T14:43:40",
+      "stage": "calibration",
+      "batches": null,
+      "host_port": "localhost:50051"
+    },
+    {
+      "started": "2026-12-20T15:00:38",
+      "stage": "pilot",
+      "batches": null,
+      "host_port": "localhost:50051",
+      "git_head": "3bbb03454cfb19f9a0879cb282fdb03274718d9b",
+      "git_dirty": false
+    },
+    {
+      "started": "2026-12-20T18:44:50",
+      "stage": "test",
+      "batches": null,
+      "host_port": "localhost:50051",
+      "git_head": "89c239afb4d72a4970a869208fd8fbfa1a145d85",
+      "git_dirty": false
+    }
+  ],
+  "code": {
+    "Source": "d7b47d2727322eaea34d066406d2bc5b4263b817",
+    "Plugins/DynamicEQS/Source": "cae8a144d24c0ac8d17b2d1a40a2be1b586f45a4",
+    "Content/Game": "5d7429cc003d58ed2cc4f1343df2600c2754840c",
+    "Config": "33ab7da6fb737e31b4be49d190d9b81c142ec16a",
+    "DE_Training/training": "7d3657ff884eea40a6b9d3f053e504db0d78ae01",
+    "experiments/project1_fixed_vs_dynamic/run_eval.py": "8864089535c33e2da421816ffaf1c556e4bbae48",
+    "experiments/project1_fixed_vs_dynamic/spec.py": "bce3ce5fb35dc2c45c95fb4fea9508c138eca126"
+  },
+  "mean_sha256": "5f3eb32781358be2db2def27f006bfdb4de7f7b36742d06ba66a3c57f6a93883",
+  "mean": {
+    "strike": [
+      0.361372,
+      0.109167,
+      -0.119698,
+      0.083007,
+      0.029206,
+      0.020619,
+      0.050173
+    ],
+    "vanguard": [
+      0.400498,
+      -0.149251,
+      -0.048247,
+      -0.032966,
+      -0.111559,
+      0.094525,
+      0.04526
+    ],
+    "support": [
+      0.221424,
+      0.03707,
+      0.073394,
+      -0.130839,
+      -0.038426,
+      0.033863,
+      0.034275
+    ]
+  }
+}

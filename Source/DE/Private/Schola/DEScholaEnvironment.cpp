@@ -348,6 +348,10 @@ void ADEScholaEnvironment::Reset_Implementation(TMap<FString, FInitialAgentState
 			IAgent::Execute_Observe(AgentComp, InitState.Observations);
 		}
 
+		// Report info with the initial observation too, so Python can read the
+		// post-reset global state and (in evaluation) verify the initial state.
+		Trainer->GetInfo(InitState.Info);
+
 		OutAgentState.Add(Pair.Key, InitState);
 	}
 
@@ -401,11 +405,74 @@ void ADEScholaEnvironment::SeedEnvironment_Implementation(int Seed)
 	int32 UniqueSeed = Seed + (EnvironmentId * 1337);
 	EnvRandomStream.Initialize(UniqueSeed);
 
+	bSeeded = true;
+	LastRawSeed = Seed;
+	LastEffectiveSeed = UniqueSeed;
+
 	if (OwnedMatchManager)
 	{
 		OwnedMatchManager->SetEnvRandomStream(EnvRandomStream);
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("[ScholaEnv] SeedEnvironment: EnvID %d seed %d"), EnvironmentId, UniqueSeed);
+}
+
+void ADEScholaEnvironment::SetEnvironmentOptions_Implementation(const TMap<FString, FString>& Options)
+{
+	const FString* EvalModeStr = Options.Find(TEXT("EvalMode"));
+	if (!EvalModeStr)
+	{
+		// Not an evaluator reset — leave the current configuration untouched.
+		return;
+	}
+
+	bEvalMode = EvalModeStr->ToBool() || EvalModeStr->Equals(TEXT("1"));
+
+	if (!bEvalMode)
+	{
+		// Explicit opt-out: restore the training round-robin.
+		EvalPairId.Reset();
+		EvalRolePhase = -1;
+		EvalOpponentTier = -1;
+		if (OwnedMatchManager)
+		{
+			OwnedMatchManager->SetFixedRolePhase(-1);
+		}
+		UE_LOG(LogTemp, Warning, TEXT("[ScholaEnv] Env %d: EvalMode disabled"), EnvironmentId);
+		return;
+	}
+
+	if (const FString* Pair = Options.Find(TEXT("PairId")))
+	{
+		EvalPairId = *Pair;
+	}
+
+	if (const FString* Phase = Options.Find(TEXT("RolePhase")))
+	{
+		EvalRolePhase = FMath::Clamp(FCString::Atoi(**Phase), 0, 2);
+	}
+
+	if (const FString* Tier = Options.Find(TEXT("OpponentTier")))
+	{
+		EvalOpponentTier = FMath::Clamp(FCString::Atoi(**Tier), 0, 3);
+	}
+
+	if (OwnedMatchManager)
+	{
+		// Both commanders use the same phase so the two teams field the same
+		// composition. Applied before Reset(), which re-rolls roles.
+		OwnedMatchManager->SetFixedRolePhase(EvalRolePhase);
+
+		// SetDifficultyTier() re-applies weights and can issue a move; doing it
+		// here means the reset that follows repositions and resets every agent.
+		if (EvalOpponentTier >= 0)
+		{
+			OwnedMatchManager->SetOpponentDifficulty(EvalOpponentTier);
+		}
+	}
+
+	UE_LOG(LogTemp, Warning,
+		TEXT("[ScholaEnv] Env %d: EvalMode on — PairId=%s RolePhase=%d OpponentTier=%d"),
+		EnvironmentId, *EvalPairId, EvalRolePhase, EvalOpponentTier);
 }
 

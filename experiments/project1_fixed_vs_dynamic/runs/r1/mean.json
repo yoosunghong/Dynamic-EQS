@@ -1,0 +1,157 @@
+{
+  "order": [
+    "EnemyObjectiveProximity",
+    "AllyObjectiveProximity",
+    "CoverDensity",
+    "EnemyVisibility",
+    "AllyProximity",
+    "CombatRange",
+    "AssignedBaseProximity"
+  ],
+  "roles": [
+    "strike",
+    "vanguard",
+    "support"
+  ],
+  "coordinate": "after clamp to [-1, 1], before WeightScaleFactor",
+  "checkpoint_sha256": {
+    "strike_policy/policy_state.pkl": "21eb579f8215a99f5f867b2829f0ea0a7f3a68d7228d160b6ea2724f977ef49f",
+    "strike_policy/rllib_checkpoint.json": "9eea5abc1203140c86e3d14c41f4401833e05985a6148393efd721f7c9c44661",
+    "support_policy/policy_state.pkl": "01a6197c9329aa441672d888fe65fd1cbf66234d363d17c0a6a6bd81c04b5235",
+    "support_policy/rllib_checkpoint.json": "9eea5abc1203140c86e3d14c41f4401833e05985a6148393efd721f7c9c44661",
+    "vanguard_policy/policy_state.pkl": "1ee0577a1c4c7f7b6423ee5fec03b5460a04b54869416cd37342e93021e85823",
+    "vanguard_policy/rllib_checkpoint.json": "9eea5abc1203140c86e3d14c41f4401833e05985a6148393efd721f7c9c44661"
+  },
+  "calibration_seeds_sha256": "9d4cff2aa478972fa6176892993752d2e6d8703a0cda990d4f784f46835cf186",
+  "mean": {
+    "strike": [
+      0.361372,
+      0.109167,
+      -0.119698,
+      0.083007,
+      0.029206,
+      0.020619,
+      0.050173
+    ],
+    "vanguard": [
+      0.400498,
+      -0.149251,
+      -0.048247,
+      -0.032966,
+      -0.111559,
+      0.094525,
+      0.04526
+    ],
+    "support": [
+      0.221424,
+      0.03707,
+      0.073394,
+      -0.130839,
+      -0.038426,
+      0.033863,
+      0.034275
+    ]
+  },
+  "std_between_matches": {
+    "strike": [
+      0.023846,
+      0.019195,
+      0.020726,
+      0.025431,
+      0.036134,
+      0.041568,
+      0.047423
+    ],
+    "vanguard": [
+      0.027705,
+      0.017468,
+      0.028871,
+      0.017545,
+      0.047358,
+      0.029019,
+      0.045632
+    ],
+    "support": [
+      0.037244,
+      0.038138,
+      0.055269,
+      0.043721,
+      0.059167,
+      0.079776,
+      0.049945
+    ]
+  },
+  "std_within_pooled": {
+    "strike": [
+      0.060166,
+      0.06395,
+      0.040625,
+      0.059119,
+      0.062082,
+      0.106344,
+      0.086798
+    ],
+    "vanguard": [
+      0.068009,
+      0.049341,
+      0.059453,
+      0.041323,
+      0.083134,
+      0.073182,
+      0.135246
+    ],
+    "support": [
+      0.103932,
+      0.06627,
+      0.067264,
+      0.083759,
+      0.114085,
+      0.085429,
+      0.068262
+    ]
+  },
+  "saturation_fraction": {
+    "strike": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vanguard": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "support": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "n_requests": {
+    "strike": 27801,
+    "vanguard": 27252,
+    "support": 26827
+  },
+  "n_episodes": {
+    "strike": 24,
+    "vanguard": 24,
+    "support": 24
+  },
+  "episodes_without_requests": {
+    "strike": [],
+    "vanguard": [],
+    "support": []
+  }
+}

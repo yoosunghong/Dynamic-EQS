@@ -40,6 +40,33 @@ except ImportError:
     class MultiAgentEnv:
         pass
 
+
+class EngineTimeout(RuntimeError):
+    """The engine did not answer a gRPC call within the configured deadline."""
+
+
+def bound_rpc(stub, timeout: float) -> None:
+    """
+    Give every UpdateState call on a Schola gym stub a deadline. Schola sends resets and steps
+    without one, so an engine that stops stepping leaves the caller blocked forever.
+    """
+    inner = stub.UpdateState
+
+    def update_state(request, *args, **kwargs):
+        kwargs.setdefault("timeout", timeout)
+        try:
+            return inner(request, *args, **kwargs)
+        except Exception as e:
+            code = getattr(e, "code", None)
+            name = getattr(code() if callable(code) else None, "name", "")
+            if name == "DEADLINE_EXCEEDED":
+                raise EngineTimeout(
+                    f"engine did not answer within {timeout:g}s — it stopped stepping "
+                    f"(crashed, paused, or Schola marked the connector as timed out)") from e
+            raise
+
+    stub.UpdateState = update_state
+
 try:
     from schola.core.protocols.protobuf.gRPC import gRPCProtocol
     from schola.core.simulators.unreal.editor import UnrealEditor
@@ -107,6 +134,19 @@ class DEEntityCentricEnv(MultiAgentEnv):
                        os.environ.get("POST_RESET_DELAY", "4.0"))
         )
 
+        # Evaluation strictness (default off — training behaviour is unchanged).
+        # When on, the wrapper refuses to paper over protocol problems: no obs
+        # padding, no zero-action substitution, no swallowed step errors, and a
+        # match only ends on UE5's explicit MatchEnded flag.
+        self._strict_eval: bool = bool(kwargs.get("strict_eval", False))
+        # Per-env notes for the evaluator: Schola terms rejected as spurious and
+        # Python-side forced truncations (both make a match invalid, not ended).
+        self.spurious_terms: Dict[int, int] = {}
+        self.python_truncated: set = set()
+        # Deadline in seconds for each reset/step call. None (default) keeps Schola's
+        # behaviour of waiting forever; the evaluator sets it.
+        self._rpc_timeout: Optional[float] = kwargs.get("rpc_timeout")
+
         print(f"[DEEntityCentricEnv] Connecting to {host}:{port}  "
               f"num_envs={self.num_envs}")
         print(f"[DEEntityCentricEnv] Obs={OBS_DIM}-dim (agent={AGENT_OBS_DIM} + global={GLOBAL_STATE_DIM}), Action={ACTION_DIM}-dim EQS")
@@ -115,6 +155,8 @@ class DEEntityCentricEnv(MultiAgentEnv):
             self._protocol = gRPCProtocol(url=host, port=port)
             self._simulator = UnrealEditor()
             self._protocol.start()
+            if self._rpc_timeout is not None and getattr(self._protocol, "gym_stub", None) is not None:
+                bound_rpc(self._protocol.gym_stub, float(self._rpc_timeout))
             self._simulator.start(self._protocol.properties)
             self._protocol.send_startup_msg(auto_reset_type=AutoresetMode.DISABLED)
 
@@ -407,6 +449,15 @@ class DEEntityCentricEnv(MultiAgentEnv):
         else:
             obs = np.zeros(AGENT_OBS_DIM, dtype=np.float32)
 
+        if self._strict_eval and env_idx not in self._completed_envs:
+            if raw is None:
+                raise RuntimeError(
+                    f"[strict_eval] no observation for {flat_id} (env {env_idx})")
+            if len(obs) != AGENT_OBS_DIM:
+                raise RuntimeError(
+                    f"[strict_eval] observation for {flat_id} has length {len(obs)}, "
+                    f"expected {AGENT_OBS_DIM}")
+
         # Pad or truncate to exactly AGENT_OBS_DIM (226)
         if len(obs) < AGENT_OBS_DIM:
             obs = np.pad(obs, (0, AGENT_OBS_DIM - len(obs)))
@@ -437,7 +488,19 @@ class DEEntityCentricEnv(MultiAgentEnv):
             if ue5_ei not in by_ue5:
                 by_ue5[ue5_ei] = {}
 
-            if isinstance(action, np.ndarray) and len(action) == ACTION_DIM:
+            if self._strict_eval:
+                # Never substitute or clip silently: a wrong vector must stop the run.
+                if not (isinstance(action, np.ndarray) and action.dtype == np.float32
+                        and action.shape == (ACTION_DIM,)):
+                    raise ValueError(
+                        f"[strict_eval] action for {fid} must be float32 ndarray of shape "
+                        f"({ACTION_DIM},), got {type(action).__name__} "
+                        f"{getattr(action, 'dtype', None)} {getattr(action, 'shape', None)}")
+                if not np.all(np.isfinite(action)) or np.any(np.abs(action) > 1.0):
+                    raise ValueError(
+                        f"[strict_eval] action for {fid} is non-finite or outside [-1, 1]: {action}")
+                a = action
+            elif isinstance(action, np.ndarray) and len(action) == ACTION_DIM:
                 a = np.clip(action, -1.0, 1.0).astype(np.float32)
             else:
                 a = np.zeros(ACTION_DIM, dtype=np.float32)
@@ -496,12 +559,21 @@ class DEEntityCentricEnv(MultiAgentEnv):
             self._env_episode_start[ei]  = now
             self._env_done_flags[ei]     = False
         self._completed_envs.clear()
+        self.spurious_terms.clear()
+        self.python_truncated.clear()
         for fid in self._agent_ids:
             self._agent_ep_rewards[fid] = 0.0
         self._prev_cumulative.clear()
 
-        # Always send a full reset to C++ (DISABLED mode requires explicit resets)
-        obs_list, infos_list = self._protocol.send_reset_msg()
+        # Always send a full reset to C++ (DISABLED mode requires explicit resets).
+        # Optional per-env seeds/options are keyed by UE5 EnvironmentId and are
+        # converted to protocol slot order here (Schola applies them by slot).
+        seeds, slot_options = self._build_reset_payload(options)
+        if seeds is None and slot_options is None:
+            obs_list, infos_list = self._protocol.send_reset_msg()
+        else:
+            obs_list, infos_list = self._protocol.send_reset_msg(
+                seeds=seeds, options=slot_options)
 
         # Individual-respawn guard: Schola returns as soon as the reset message
         # is acknowledged, but UE5 spawns each agent separately.  Sending the
@@ -516,6 +588,10 @@ class DEEntityCentricEnv(MultiAgentEnv):
             self._update_agent_map()
             for fid in self._agent_ids:
                 self._agent_ep_rewards[fid] = 0.0
+
+        # Reset data arrives in protocol slot order, like step data. Convert to
+        # UE5 env ID order before indexing by env ID (a no-op when they match).
+        obs_list, infos_list = self._reindex_step_lists(obs_list, infos_list)
 
         obs_d, info_d = self._process_obs(obs_list, infos_list)
 
@@ -555,6 +631,50 @@ class DEEntityCentricEnv(MultiAgentEnv):
 
         print(f"[RESET] Complete ({time.time()-t0:.2f}s, agents={len(obs_d)})")
         return obs_d, info_d
+
+    def _build_reset_payload(self, options):
+        """
+        Turn {"env_seeds": {ue_env_id: int}, "env_options": {ue_env_id: {str: str}}}
+        into the slot-ordered lists gRPCProtocol.send_reset_msg() expects.
+
+        Returns (None, None) when neither key is supplied, so a plain reset is
+        sent exactly as before.
+        """
+        if not options:
+            return None, None
+        env_seeds = options.get("env_seeds")
+        env_options = options.get("env_options")
+        if env_seeds is None and env_options is None:
+            return None, None
+
+        n_slots = len(self._slot_to_ue5)
+        known = set(self._slot_to_ue5.values())
+        for name, mapping in (("env_seeds", env_seeds), ("env_options", env_options)):
+            if mapping is None:
+                continue
+            unknown = set(mapping) - known
+            if unknown:
+                raise ValueError(
+                    f"reset {name} names unknown UE5 env id(s) {sorted(unknown)}; "
+                    f"connected env ids are {sorted(known)}")
+
+        seeds = None
+        if env_seeds is not None:
+            seeds = [None] * n_slots
+            for slot in range(n_slots):
+                ue5_id = self._slot_to_ue5[slot]
+                if ue5_id in env_seeds:
+                    seeds[slot] = int(env_seeds[ue5_id])
+
+        slot_options = None
+        if env_options is not None:
+            slot_options = [{} for _ in range(n_slots)]
+            for slot in range(n_slots):
+                ue5_id = self._slot_to_ue5[slot]
+                slot_options[slot] = {
+                    str(k): str(v) for k, v in env_options.get(ue5_id, {}).items()
+                }
+        return seeds, slot_options
 
     def step(self, actiondict: dict):
         self._step_call_count += 1
@@ -636,7 +756,15 @@ class DEEntityCentricEnv(MultiAgentEnv):
                     info_d.get(aid, {}).get('WinnerTeamID') is not None
                     for aid in agents
                 )
-                ue5_confirmed = match_ended_info or winner_in_info
+                if self._strict_eval:
+                    # WinnerTeamID is reported every step (it falls back to the
+                    # current leader), so its presence proves nothing. Only the
+                    # explicit MatchEnded flag confirms an end in evaluation.
+                    ue5_confirmed = match_ended_info
+                    if schola_ended and not ue5_confirmed:
+                        self.spurious_terms[ei] = self.spurious_terms.get(ei, 0) + 1
+                else:
+                    ue5_confirmed = match_ended_info or winner_in_info
                 if schola_ended and not ue5_confirmed:
                     print(f"[WARN] env={ei} Schola term=True but NO UE5 match-end "
                           f"evidence (MatchEnded={match_ended_info}, "
@@ -654,6 +782,8 @@ class DEEntityCentricEnv(MultiAgentEnv):
                     else:
                         reason = f"timeout({self._max_episode_steps})"
                     print(f"[STEP] Episode end: env={ei} step={self._env_episode_steps[ei]} — {reason}")
+                    if not ue5_end:
+                        self.python_truncated.add(ei)
                     for aid in agents:
                         if ue5_end:
                             term_d[aid] = True
@@ -698,6 +828,8 @@ class DEEntityCentricEnv(MultiAgentEnv):
             return obs_d, rew_d, term_d, trunc_d, info_d
 
         except Exception as e:
+            if self._strict_eval:
+                raise
             import traceback
             print(f"[STEP ERROR] {e}")
             traceback.print_exc()
