@@ -31,7 +31,7 @@ closed: do not add matches to it or change the analysis. The step logs
 
 ## Second experiment (r2): dynamic vs the best fixed candidate
 
-**Status: specified, not run (2026-12-21). No r2 match has been played.**
+**Status (2026-12-21): done, 528/528 matches valid (code at `31cb3cd5`).** Dev stage, mean Blue margin per candidate (48 matches each): f000 −303.6, f025 −278.0, f050 −170.1, f075 −53.5, f100 +136.8; the rule selected **f100 (= M)**. Test stage (288 matches): dynamic +110.1, selected fixed +86.9. **Primary contrast D − fixed = +23.3, 95% interval [−11.3, +55.7], 18 blocks.** The interval contains zero, so by the pre-registered reading this experiment does not separate the dynamic policy from the selected fixed vector. Because the selected vector is M, this is the r1 D − M contrast (+65.9 [+19.5, +115.0]) on new seeds, and it did not reproduce r1's lower bound. No pooled estimate is reported (not pre-registered). Results: [runs/r2/analysis.md](runs/r2/analysis.md).
 
 r1 compared D with H and with M, the policy's own mean. r2 asks whether D also
 beats a fixed vector that was picked for performance. Spec:
