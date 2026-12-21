@@ -58,7 +58,16 @@ python run_r2.py --stage dev  --out runs/r2     # 240 matches
 python select_fixed.py --run runs/r2            # fixes the candidate
 python run_r2.py --stage test --out runs/r2     # 288 matches
 python analyze_r2.py --run runs/r2
+python plot_r2.py --run runs/r2                 # block_differences.svg, example_weights.svg, examples.json
 ```
+
+`plot_r2.py` adds no analysis. The example match is the test pair whose D − fixed
+difference is closest to the median of the 144 pairs (rule and picks in
+`examples.json`); the weight figure needs `decisions.csv`, which is not in git.
+
+Inference cost (`python diagnostics/inference_cost.py`, offline): one forward pass
+is 1.5–1.8 ms on one CPU thread, about 8.2 ms for a team of five per step. A fixed
+arm needs none. Numbers are in `diagnostics/inference_cost.json`.
 
 ## Requirements
 

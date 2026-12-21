@@ -1,0 +1,17 @@
+{
+  "rule": "median: pair whose (dynamic - tuned) Blue margin difference is closest to the median over the 144 test pairs; worst: smallest difference; ties to the smaller pair_id",
+  "n_pairs": 144,
+  "median_difference": 24.5,
+  "median": {
+    "pair_id": "R2B09E4",
+    "difference": 24.0,
+    "blue_margin_dynamic": -61.0,
+    "blue_margin_tuned": -85.0
+  },
+  "worst": {
+    "pair_id": "R2B11E5",
+    "difference": -681.0,
+    "blue_margin_dynamic": -309.0,
+    "blue_margin_tuned": 372.0
+  }
+}

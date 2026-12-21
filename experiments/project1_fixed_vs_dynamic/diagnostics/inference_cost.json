@@ -1,0 +1,26 @@
+{
+  "checkpoint": "DE_Training/training_results/20260328_032546/best",
+  "torch_threads": 1,
+  "calls_per_repeat": 2000,
+  "repeats": 5,
+  "input": "uniform(-1, 1) 226-vectors, seed 0",
+  "roles": {
+    "strike": {
+      "ms_per_call_median": 1.481929850007873,
+      "ms_per_call_min": 1.3881400499958545,
+      "ms_per_call_max": 1.6585703499731608
+    },
+    "vanguard": {
+      "ms_per_call_median": 1.651811599964276,
+      "ms_per_call_min": 1.5749514999915846,
+      "ms_per_call_max": 2.0484366500168107
+    },
+    "support": {
+      "ms_per_call_median": 1.810591800021939,
+      "ms_per_call_min": 1.6201675499905832,
+      "ms_per_call_max": 2.346855149953626
+    }
+  },
+  "ms_per_team_step_5_agents": 8.240555416656813,
+  "ms_per_batch_step_40_agents": 65.9244433332545
+}
