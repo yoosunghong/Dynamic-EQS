@@ -27,7 +27,7 @@
 
 - 엔진: UE 5.6, `E:\UE\UE_5.6`. 다른 버전(5.8, 5.9)으로 프로젝트를 열거나 변환하지 않는다.
 - 빌드: `E:\UE\UE_5.6\Engine\Build\BatchFiles\Build.bat DEEditor Win64 Development -Project="E:\Github\dynamic-eqs\DE.uproject" -WaitMutex`
-- 이 작업 사본은 부분 클론이며 sparse-checkout으로 대형 에셋 일부가 빠져 있다. git 명령이 원격에서 파일을 내려받느라 오래 걸릴 수 있다. 빠진 파일은 평가 맵이 참조하지 않으므로 전체 체크아웃을 받을 필요는 없다. 다만 Paragon 계열 에셋을 건드리는 작업은 이 사본에서 하지 않는다.
+- 이 작업 사본은 부분 클론이다. 어떤 에셋도 참조하지 않던 대형 에셋 4,041개(대부분 Paragon, 약 1.46 GB)는 2026-12-25에 저장소에서 지웠다. 이 삭제가 들어간 브랜치에서는 git 명령이 파일을 추가로 받지 않는다. 그 이전 커밋이나 브랜치로 전환하면 수 GB를 내려받으며 멈춘 것처럼 보일 수 있다. 전환하는 동안에는 변경사항이 많이 떠도 커밋하거나 되돌리지 않는다. 지운 에셋이 필요하면 `432c3781`에서 꺼낸다.
 - 평가 맵은 `/Game/Game/Maps/Training/Crosscourt_5v5`다. 저장소 안의 메시만 쓴다. 시작 맵 설정은 Training_Basic2이므로 실행할 때 맵 경로를 명시한다. 맵을 다시 생성하거나 저장하면(`tools/arena/crosscourt.py -GenerateCrosscourt`) 실험 조건이 바뀌므로 실험 도중에는 하지 않는다.
 - Training_Basic2는 `Content/ModularSciFi`(`.gitignore` 대상, 이 PC에 없음)가 없어 바닥이 없다. 이 맵으로 경기를 돌리지 않고, **에디터나 스크립트로 저장하지 않는다**(메시 참조가 파일에서 지워진다).
 - 평가를 돌리는 동안 CPU를 많이 쓰는 다른 프로그램을 닫는다. 평가기가 늦으면 Schola가 시간 초과로 연결을 끊는다.
@@ -38,13 +38,8 @@
 
 - `main`에 직접 커밋하지 않는다. `feature-fixed-vs-dynamic-eval`은 2026-12-21에 `main`에 병합했다. 새 작업은 `main`에서 새 브랜치를 만들어 한다.
 - 커밋과 푸시는 사용자가 요청할 때만 한다.
-- 이 사본에서 `git commit`은 인덱스에 있는 누락 blob을 원격에서 전부 받으려 해 수 GB를 내려받으며 멈춘 것처럼 보인다. 전체 체크아웃을 복원하기 전에는 다음 방식으로 커밋한다.
-  ```
-  export GIT_NO_LAZY_FETCH=1
-  TREE=$(git write-tree --missing-ok)
-  COMMIT=$(git commit-tree $TREE -p HEAD -F message.txt)
-  git update-ref HEAD $COMMIT
-  ```
+- 평소처럼 `git commit`을 쓴다. 에셋을 지우기 전(`432c3781` 이하)의 커밋에서 갈라진 브랜치에서만 `GIT_NO_LAZY_FETCH=1`과 `git write-tree --missing-ok` → `git commit-tree` → `git update-ref`로 커밋한다.
+- GitHub Desktop의 "Discard all changes"나 `git clean`을 쓰지 않는다. 이 PC에만 있는 `runs/r1`, `runs/r2` 원자료가 지워질 수 있다.
 - `runs/`의 스텝 로그, 빌드 산출물(`Binaries/`, `Intermediate/`, `Saved/`)은 커밋하지 않는다. 실험 결과는 `manifest.json`, `mean.json`, `episodes.csv`, 분석 파일만 커밋한다.
 
 ## 5. 문서 지도
