@@ -68,7 +68,7 @@
 - 실행 폴더는 `Source`, `Plugins/DynamicEQS/Source`, `Content/Game`, `Config`, `DE_Training/training`, `run_eval.py`, `spec.py`의 git 객체 id에 묶인다. 이 경로를 고치면 `--out`을 새 폴더로 줘야 한다. `analyze.py`, `plot_blocks.py`, 문서는 묶이지 않는다.
 - r2 재현: `analyze_r2.py --run runs/r2` → `plot_r2.py --run runs/r2`(가중치 그림은 git에 없는 `decisions.csv`가 있어야 그려진다). 추론 비용: `diagnostics/inference_cost.py`.
 - 분석 재현: `analyze.py --run runs/r1` → `plot_blocks.py --run runs/r1`. 오프라인 테스트는 47건 통과 상태다(r1 36 + r2 11).
-- 이 사본에서 커밋은 [AGENTS.md](../../AGENTS.md) §4의 `write-tree --missing-ok` 방식으로 한다. `runs/`는 `.gitignore` 대상이라 결과 파일은 `git add -f`로 넣는다. 푸시는 `GIT_NO_LAZY_FETCH=1 git push`로 된다(원격이 `Dynamic-EQS`로 이름이 바뀌었다는 안내가 나오지만 주소는 그대로 둔다. 사용자 결정).
+- 커밋 방식은 [AGENTS.md](../../AGENTS.md) §4를 따른다(2026-12-25에 대형 에셋을 지운 뒤로는 일반 `git commit`을 쓴다). `runs/`는 `.gitignore` 대상이라 결과 파일은 `git add -f`로 넣는다. 푸시는 `GIT_NO_LAZY_FETCH=1 git push`로 된다(원격이 `Dynamic-EQS`로 이름이 바뀌었다는 안내가 나오지만 주소는 그대로 둔다. 사용자 결정).
 
 아래 "평가 맵 변경"도 먼저 읽는다.
 
@@ -132,7 +132,7 @@
 
 아래 1·5번의 Training_Basic2 관련 기록은 맵을 바꾸기 전의 것이다. 현재 평가 맵은 Crosscourt_5v5이고 실행 방법과 통과 기록은 위 "평가 맵을 Crosscourt_5v5로 변경"에 있다.
 
-1. **체크아웃 복원 확인.** **정정(2026-12-20): 맵을 돌리려면 `Content/ModularSciFi`가 필요하다.** 이 작업 사본은 부분 클론이고 sparse-checkout으로 추적 파일 4,041개가 디스크에 없다. 모두 `Content` 아래 `.uasset`이며 Paragon 캐릭터·오디오·FX가 대부분이다. 이 파일들은 받을 필요가 없다. 문제는 추적되지 않는 폴더다.
+1. **체크아웃 복원 확인.** **정정(2026-12-20): 맵을 돌리려면 `Content/ModularSciFi`가 필요하다.** 이 작업 사본은 부분 클론이고 sparse-checkout으로 추적 파일 4,041개가 디스크에 없다. 모두 `Content` 아래 `.uasset`이며 Paragon 캐릭터·오디오·FX가 대부분이다. 이 파일들은 받을 필요가 없다(2026-12-25에 저장소에서 지웠다. 남는 에셋 1,991개를 검사해 참조가 0건임을 확인했다). 문제는 추적되지 않는 폴더다.
    - **`Content/ModularSciFi`가 없다.** `.gitignore`에 올라 있어 저장소에 들어 있지 않고, 이 PC의 어느 드라이브에도 없다. Training_Basic2의 StaticMeshActor 674개(바닥 `SM_Modular_Merged`, 벽 `SM_Modular_Interior_WallPart_*_Merged`, `SM_Barrel`)가 전부 이 팩의 메시를 쓴다. 팩이 없으면 맵은 오류 없이 로드되지만 바닥 충돌이 없어 에이전트가 낙하하고, 내비메시 투영이 실패해 EQS 질의가 100% 빈 결과로 끝난다. 원래 학습하던 PC에는 더 이상 접근할 수 없다. 확보 방법은 위 "이 PC에서 새로 시작"을 따른다.
    - 이전 기록의 "빠진 파일을 참조하지 않는다"는 틀렸다. 추적 파일 중 빠진 것만 대조했고, 저장소에 없는 폴더를 가리키는 참조는 검사하지 않았다. 추적 파일 4,041개에 대한 결론(디스크의 패키지 1,951개·`Config`·`Source`·DynamicEQS 플러그인이 참조하지 않음)은 그대로다. 로드 로그에는 `BP_CapturePoint`가 의존하는 `/Game/Game/Effects/Env/NS_CapturePointLaser`가 없다는 경고도 있다(시각 효과, 저장소에 없음).
    - **이 작업 사본에서 맵을 저장하지 않는다.** 메시가 없는 상태로 맵을 열어 저장하면 메시 참조 674개가 파일에서 지워진다. 실제로 제한시간을 바꾸려고 에디터 Python으로 저장했다가 참조가 모두 사라졌고, 백업으로 되돌렸다(커밋되지 않음).
