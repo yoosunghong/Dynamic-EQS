@@ -9,7 +9,7 @@
 - 세션을 시작하면 [docs/improvement/README.md](docs/improvement/README.md)의 "다음 세션 인수인계 → 지금 상태, 다음 할 일"을 먼저 읽는다.
 - 결과: r1(552경기)은 D − M +65.9 [+19.5, +115.0], r2(528경기)는 같은 비교가 +23.3 [−11.3, +55.7]이다. **두 결과를 항상 함께 적고, "동적이 고정보다 낫다"고 단정하지 않는다.**
 - `runs/r1`과 `runs/r2`는 닫혔다. 경기를 추가하거나 다시 돌리지 않고, 동결한 분석 기준(`analyze.py`, `analyze_r2.py`, `design*.json`, `schedule*.csv`)을 바꾸지 않는다. git에 없는 원자료(`decisions.csv` 등)를 지우지 않는다.
-- 남은 일: 외부 포트폴리오 교정(보류, 사용자가 소스 위치를 줘야 한다. 내용은 [docs/improvement/portfolio-pending.ko.md](docs/improvement/portfolio-pending.ko.md)). 그 밖의 추가 실험(확인 실험 r3, 상태 무관 재생, 일반화)은 선택 사항이며 **사용자와 범위를 정한 뒤** 새 명세·새 실행 폴더로 한다.
+- 남은 일: 이력서 PDF 교체(사용자가 직접 고친다. 포트폴리오 페이지 교정은 2026-12-24에 배포까지 끝났다. 내용은 [docs/improvement/portfolio-pending.ko.md](docs/improvement/portfolio-pending.ko.md)). 그 밖의 추가 실험(확인 실험 r3, 상태 무관 재생, 일반화)은 선택 사항이며 **사용자와 범위를 정한 뒤** 새 명세·새 실행 폴더로 한다.
 - 사용자가 작업을 특정하지 않고 "계속", "다음 작업"이라고 하면 남은 일의 목록을 보여 주고 무엇을 할지 묻는다.
 - 원래 학습하던 PC는 더 이상 쓸 수 없다. 평가 맵은 Crosscourt_5v5다(2026-12-20 사용자 결정). 재학습 환경은 없다.
 - 경기를 돌릴 때는 빌드와 `--selftest`가 통과한 뒤에 한다.
