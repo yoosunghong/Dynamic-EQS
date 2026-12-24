@@ -1,6 +1,6 @@
 # Dynamic EQS 실험 계획 · 역할별 고정값으로도 같은 성과를 낼 수 있는가
 
-[실험 명세](design.json) · [경기 배정표](schedule.csv) · [r2 명세](design_r2.json) · [r2 배정표](schedule_r2.csv) · [포트폴리오 점검](portfolio-review.ko.md) · [포트폴리오 교정 대기 목록](portfolio-pending.ko.md) · [Attention 비교 집계](eqs_metrics.csv)
+[실험 명세](design.json) · [경기 배정표](schedule.csv) · [r2 명세](design_r2.json) · [r2 배정표](schedule_r2.csv) · [포트폴리오 점검](portfolio-review.ko.md) · [Attention 비교 집계](eqs_metrics.csv)
 
 2026.12.19 | [검토한 소스 04d7d89](https://github.com/yoosunghong/Dynamic-EQS/tree/04d7d8923b6736afa71441a8af3f79c123bb6392) | UE 5.6 · Schola 2.0.1 · Crosscourt_5v5(2026-12-20 변경, 원래 Training_Basic2)
 
@@ -31,7 +31,7 @@
 | 파일럿 96경기(§4) | 완료(2026-12-20, `runs/r1`). 96경기 모두 유효. **H 반복의 평균 절대 점수차 183.6점, 승패 일치 87.5%. D−M 쌍 차이 평균 +32.8점이 이 변동에 묻힌다** |
 | 본실험 432경기(§4) | 완료(2026-12-20, `runs/r1`). 432경기 모두 유효. **D−M +65.9점 [+19.5, +115.0], D−H +438.9점 [+399.2, +481.2]**(블록 18개, 제외 0) |
 | 블록별 차이 그래프 | 완료(`runs/r1/block_differences.svg`) |
-| 외부 포트폴리오 교정 | **페이지 배포 완료(2026-12-24, 포트폴리오 저장소 커밋 `f1ba1f7`).** 한·영 본문, 제목·요약, 그림 3장을 고치고 공개 사이트(yoosung.dev)에서 확인했다. 이력서 PDF는 사용자가 직접 고치며 아직 교체하지 않았다. 항목별 상태는 [portfolio-pending.ko.md](portfolio-pending.ko.md) |
+| 외부 포트폴리오 교정 | **완료(2026-12-24).** [yoosunghong.github.io](https://github.com/yoosunghong/yoosunghong.github.io) 저장소에서 한·영 본문과 그림을 교정하고(커밋 `f1ba1f7`), 수작업 고정값 대비 성과를 앞에 두도록 요약을 고쳤으며(`bbc106e`), 이력서 PDF를 교체했다(`f547b9f`). 공개 사이트(yoosung.dev)에서 확인했다. 그 저장소의 `main`에 푸시하면 사이트가 배포되므로 사용자가 요청할 때만 한다. D − M을 적을 때는 r1과 r2를 같은 자리에 적는다 |
 | §6 강한 고정군(r2) | **완료.** r2 완료(2026-12-21, 커밋 `31cb3cd5`). 528경기 모두 유효, 무효 block 없음. 개발 단계(240경기) 후보별 Blue 점수 차 평균: f000 −303.6, f025 −278.0, f050 −170.1, f075 −53.5, f100 +136.8 → 규칙대로 **f100(= M)** 선택. 평가 단계(288경기): D +110.1(98승 46패), 선택된 고정값 +86.9(90승 54패). **주 비교 D − 고정 = +23.3, 95% 구간 [−11.3, +55.7], 블록 18개.** 구간이 0을 포함하므로 사전 지정한 읽는 법에 따라 "이 실험은 동적 정책과 선택된 고정값을 구분하지 못한다"로 읽는다. 선택된 고정값이 M이어서 이 비교는 r1의 D − M(+65.9 [+19.5, +115.0])을 새 시드로 다시 한 것과 같고, r1의 구간 하한을 재현하지 못했다. 두 실험을 합친 추정은 사전 지정하지 않았으므로 내지 않는다. 후보가 H–M 직선 위 5점뿐이라 M보다 좋은 고정값은 찾지 못했다. 결과: [analysis.md](../../experiments/project1_fixed_vs_dynamic/runs/r2/analysis.md). [design_r2.json](design_r2.json), [schedule_r2.csv](schedule_r2.csv), `run_r2.py`·`select_fixed.py`·`analyze_r2.py`. 오프라인 테스트 47건 통과(기존 36 + r2 11). 엔진 코드는 r1과 같다. 내용은 [작업 순서 9번](#작업-순서) |
 | §6 배포 비용 | 측정(2026-12-21, 오프라인). 정책 추론 1회 1.5~1.8 ms(역할별 268,111 파라미터, CPU 1스레드), 한 팀 5명 한 스텝에 약 8.2 ms. 고정값은 추론이 없다. [inference_cost.json](../../experiments/project1_fixed_vs_dynamic/diagnostics/inference_cost.json). 내용은 [작업 순서 10번](#작업-순서) |
 | §6 시연 자료 | 일부 작성(2026-12-21). r2 블록별 그림, 사전 규칙으로 고른 중앙값 경기의 가중치 그림, D가 가장 크게 진 경기의 식별자. **영상, 시작 장면, 선택 위치 그림은 미작성** |
@@ -53,12 +53,11 @@
 
 ### 다음 할 일
 
-실험 작업은 모두 닫혔다. 남은 것은 아래뿐이고, 1번은 이력서 PDF 교체만 남았다. 2~3번은 새 실험이므로 사용자와 범위를 먼저 정한다(시작 전 합의 없이 경기를 돌리지 않는다).
+실험 작업은 모두 닫혔다. 외부 포트폴리오 교정도 끝났다. 남은 것은 아래의 선택 사항뿐이다. 1~2번은 새 실험이므로 사용자와 범위를 먼저 정한다(시작 전 합의 없이 경기를 돌리지 않는다).
 
-1. **외부 포트폴리오 교정(작업 순서 8번).** 2026-12-24에 소스([yoosunghong.github.io](https://github.com/yoosunghong/yoosunghong.github.io) 저장소의 `portfolio/content/projects/project1.{ko,en}.md`, `portfolio/src/data/projects/project1.js`, `static/images/project1`)에 반영하고 배포했다(커밋 `f1ba1f7`). 그 저장소의 `main`에 푸시하면 공개 사이트가 배포되므로 사용자가 요청할 때만 한다. 이력서 PDF(`static/resume`)의 "2.3배, 43%" 문구는 사용자가 직접 고친다(2026-12-24 결정, 교정 문안은 `Saved/resume/`의 마크다운). 항목별 상태는 [portfolio-pending.ko.md](portfolio-pending.ko.md)에 있다. 이력서 교체가 끝나면 그 임시 문서를 지우고 상태 표를 "완료"로 바꾼다.
-2. **(선택) 고정 대 동적 결론을 더 확실히 하기.** r1은 구간이 0 위, r2는 0을 포함한다. 확인하려면 새 시드·새 실행 폴더(`runs/r3`)·사전 명세로 블록 수를 늘린 D 대 M 실험을 한다. r2의 블록 평균 표준편차로 필요한 블록 수를 먼저 계산해 명세에 적는다. r1·r2에 경기를 추가하지 않는다.
-3. **(선택) §6의 미실행 항목.** 상태 무관 재생, 일반화(상대 티어 등), M 너머의 고정값 탐색(t > 1이나 H–M 직선 밖). 각각 작업 순서 10번에 지금 상태와 필요한 것을 적었다.
-4. **(선택) 시연 영상.** 헤드리스(`-nullrhi`) 실행으로는 만들 수 없다. 렌더링을 켠 실행이 필요하고, 사례는 [examples.json](../../experiments/project1_fixed_vs_dynamic/runs/r2/examples.json)의 규칙으로 고른 쌍을 쓴다.
+1. **(선택) 고정 대 동적 결론을 더 확실히 하기.** r1은 구간이 0 위, r2는 0을 포함한다. 확인하려면 새 시드·새 실행 폴더(`runs/r3`)·사전 명세로 블록 수를 늘린 D 대 M 실험을 한다. r2의 블록 평균 표준편차로 필요한 블록 수를 먼저 계산해 명세에 적는다. r1·r2에 경기를 추가하지 않는다.
+2. **(선택) §6의 미실행 항목.** 상태 무관 재생, 일반화(상대 티어 등), M 너머의 고정값 탐색(t > 1이나 H–M 직선 밖). 각각 작업 순서 10번에 지금 상태와 필요한 것을 적었다.
+3. **(선택) 시연 영상.** 헤드리스(`-nullrhi`) 실행으로는 만들 수 없다. 렌더링을 켠 실행이 필요하고, 사례는 [examples.json](../../experiments/project1_fixed_vs_dynamic/runs/r2/examples.json)의 규칙으로 고른 쌍을 쓴다.
 
 [AGENTS.md](../../AGENTS.md) §1은 2026-12-21에 교체했다(사용자 지시). 더 이상 "개선 작업 최우선"이 아니다.
 
