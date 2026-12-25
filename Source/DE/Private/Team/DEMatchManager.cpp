@@ -319,8 +319,18 @@ ADEAgent* ADEMatchManager::SpawnAgent(int32 TeamID, int32 AgentIndex)
 		UE_LOG(LogTemp, Warning, TEXT("[DEMatchManager] No DESpawnArea assigned for Team %d"), TeamID);
 	}
 
+	const FString TeamName  = TeamData->TeamName.IsEmpty()
+		? FString::Printf(TEXT("Team_%d"), TeamID)
+		: TeamData->TeamName;
+	const FString AgentName = FString::Printf(TEXT("%s_Agent_%d"), *TeamName, AgentIndex);
+
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+#if WITH_EDITOR
+	// Label the agent as it spawns. SetActorLabel() afterwards fires PostEditChangeProperty,
+	// which re-registers the components and strips the abilities granted in BeginPlay.
+	Params.InitialActorLabel = AgentName;
+#endif
 
 	ADEAgent* Agent = GetWorld()->SpawnActor<ADEAgent>(
 		TeamData->CharacterClass, SpawnLocation, SpawnRotation, Params);
@@ -372,15 +382,6 @@ ADEAgent* ADEMatchManager::SpawnAgent(int32 TeamID, int32 AgentIndex)
 		UE_LOG(LogTemp, Log, TEXT("[DEMatchManager] Scripted AI on %s (Team %d, Tier %d)"),
 			*Agent->GetName(), TeamID, ScriptedComp->GetDifficultyTier());
 	}
-
-	const FString TeamName  = TeamData->TeamName.IsEmpty()
-		? FString::Printf(TEXT("Team_%d"), TeamID)
-		: TeamData->TeamName;
-	const FString AgentName = FString::Printf(TEXT("%s_Agent_%d"), *TeamName, AgentIndex);
-
-#if WITH_EDITOR
-	Agent->SetActorLabel(AgentName);
-#endif
 
 	UE_LOG(LogTemp, Log, TEXT("[DEMatchManager] Spawned %s (Class: %s, Scripted=%d) at %s"),
 		*AgentName, *TeamData->CharacterClass->GetName(), Agent->bIsScriptedAI, *SpawnLocation.ToString());
