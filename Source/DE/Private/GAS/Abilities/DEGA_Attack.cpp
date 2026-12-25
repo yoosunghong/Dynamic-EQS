@@ -241,7 +241,7 @@ bool UDEGA_Attack::FireAtTarget(AActor* Target, const FGameplayAbilityActorInfo*
 
 	if (UDERoleAnimInstance* RoleAnim = Cast<UDERoleAnimInstance>(OwnerChar->GetMesh() ? OwnerChar->GetMesh()->GetAnimInstance() : nullptr))
 	{
-		RoleAnim->PlayAttack();
+		RoleAnim->PlayAttack(GetRemainingCooldown());
 	}
 
 	// Fire animation — montage is stored in the ability config so it works in

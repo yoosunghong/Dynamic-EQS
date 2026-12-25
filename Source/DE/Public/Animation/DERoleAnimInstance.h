@@ -56,10 +56,10 @@ class DE_API UDERoleAnimInstance : public UDESupportAnimInstance
 public:
 	void SetRoleAnims(const FDERoleAnimSet& InAnims);
 
-	/** Fire recoil; the aim pose is held briefly after the last shot. */
-	void PlayAttack();
+	/** Keep aiming through the weapon cooldown and brief gaps between shots. */
+	void PlayAttack(float ShotInterval);
 
-	/** Flinch. Ignored while the previous flinch is still on its way in. */
+	/** Let an active flinch recover before accepting another. */
 	void PlayHit();
 
 	virtual void NativeUpdateAnimation(float DeltaSeconds) override;
@@ -72,6 +72,10 @@ private:
 	FDERoleAnimSet Anims;
 
 	FDERoleAnimState State;
-	float TimeSinceAttack = 1000.0f;
+	float GaitSpeed = 0.0f;
+	float TimeSinceAttack = 0.0f;
+	float AimHoldTime = 0.0f;
+	float RecoilRate = 1.0f;
+	float UpperBlend = 0.0f;
 	bool bHitActive = false;
 };
