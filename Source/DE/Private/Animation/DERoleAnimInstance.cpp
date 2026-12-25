@@ -8,8 +8,11 @@ namespace
 {
 	constexpr float MoveBlendSpeed = 9.0f;
 	constexpr float FullRunSpeed = 180.0f;      // cm/s at which idle is fully faded out
-	constexpr float AimHoldTime = 0.9f;
-	constexpr float HitRestartTime = 0.18f;
+	constexpr float MinAimHold = 1.15f;
+	constexpr float AimGrace = 0.35f;
+	constexpr float RaiseTime = 0.15f;
+	constexpr float LowerTime = 0.35f;
+	constexpr float AimingFlinchScale = 0.2f;
 
 	void Sample(const UAnimSequence* Sequence, float Time, FPoseContext& Out)
 	{
@@ -163,23 +166,31 @@ void UDERoleAnimInstance::SetRoleAnims(const FDERoleAnimSet& InAnims)
 	State.Run[2] = Anims.RunLeft;
 	State.Run[3] = Anims.RunRight;
 	State.Hit = Anims.Hit;
+	GaitSpeed = 0.0f;
 	// Neighbouring agents should not breathe in step.
 	if (Anims.Idle)
 	{
 		State.IdleTime = FMath::Fmod(GetTypeHash(GetOwningActor()) % 1000 * 0.01f, Anims.Idle->GetPlayLength());
 	}
-	TimeSinceAttack = 1000.0f;
+	TimeSinceAttack = 0.0f;
+	AimHoldTime = 0.0f;
+	UpperBlend = 0.0f;
 	bHitActive = false;
 }
 
-void UDERoleAnimInstance::PlayAttack()
+void UDERoleAnimInstance::PlayAttack(float ShotInterval)
 {
+	// Only restart the recoil clock. Preserve the current aim blend and stride.
 	TimeSinceAttack = 0.0f;
+	AimHoldTime = FMath::Max(MinAimHold, ShotInterval + AimGrace);
+	// The first and last frames are both the aim pose. Fit the return between fast shots.
+	RecoilRate = Anims.Attack && ShotInterval > 0.0f
+		? FMath::Max(1.0f, Anims.Attack->GetPlayLength() / ShotInterval) : 1.0f;
 }
 
 void UDERoleAnimInstance::PlayHit()
 {
-	if (Anims.Hit && (!bHitActive || State.HitTime > HitRestartTime))
+	if (Anims.Hit && !bHitActive)
 	{
 		bHitActive = true;
 		State.HitTime = 0.0f;
@@ -197,7 +208,14 @@ void UDERoleAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		Velocity = Pawn->GetActorTransform().InverseTransformVectorNoScale(Pawn->GetVelocity());
 	}
 	const float Speed = Velocity.Size2D();
-	State.MoveAlpha = FMath::FInterpTo(State.MoveAlpha, FMath::Clamp(Speed / FullRunSpeed, 0.0f, 1.0f), DeltaSeconds, MoveBlendSpeed);
+	const float MoveBlend = 1.0f - FMath::Exp(-MoveBlendSpeed * DeltaSeconds);
+	// Near a capture point the pawn can accelerate and brake several times per stride.
+	// Filter the speed before blending so a short shuffle doesn't trigger a full run step.
+	// Respond promptly to starts and stops at running speed.
+	const float SpeedBlend = FMath::Lerp(MoveBlend, 1.0f,
+		FMath::SmoothStep(FullRunSpeed, FullRunSpeed * 2.0f, FMath::Max(GaitSpeed, Speed)));
+	GaitSpeed = FMath::Lerp(GaitSpeed, Speed, SpeedBlend);
+	State.MoveAlpha = FMath::Lerp(State.MoveAlpha, FMath::Min(GaitSpeed / FullRunSpeed, 1.0f), MoveBlend);
 	if (Speed > 10.0f)
 	{
 		const FVector Dir = Velocity.GetSafeNormal2D();
@@ -205,7 +223,7 @@ void UDERoleAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		float Sum = 0.0f;
 		for (int32 d = 0; d < 4; ++d)
 		{
-			State.RunWeight[d] = FMath::FInterpTo(State.RunWeight[d], FMath::Square(Want[d]), DeltaSeconds, MoveBlendSpeed);
+			State.RunWeight[d] = FMath::Lerp(State.RunWeight[d], FMath::Square(Want[d]), MoveBlend);
 			Sum += State.RunWeight[d];
 		}
 		for (float& Weight : State.RunWeight)
@@ -215,7 +233,7 @@ void UDERoleAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	}
 	if (Anims.RunForward && Anims.RunForward->GetPlayLength() > 0.0f)
 	{
-		const float Rate = FMath::Clamp(Speed / FMath::Max(Anims.RunSpeed, 1.0f), 0.7f, 1.45f);
+		const float Rate = FMath::Clamp(GaitSpeed / FMath::Max(Anims.RunSpeed, 1.0f), 0.5f, 1.45f);
 		State.RunPhase = FMath::Frac(State.RunPhase + DeltaSeconds * Rate / Anims.RunForward->GetPlayLength());
 	}
 	if (Anims.Idle && Anims.Idle->GetPlayLength() > 0.0f)
@@ -233,10 +251,12 @@ void UDERoleAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	}
 	else if (bAttack)
 	{
-		State.UpperTime = FMath::Min(TimeSinceAttack, Anims.Attack->GetPlayLength());
+		State.UpperTime = FMath::Min(TimeSinceAttack * RecoilRate, Anims.Attack->GetPlayLength());
 		State.Upper = Anims.Attack;
 	}
-	State.UpperAlpha = FMath::FInterpTo(State.UpperAlpha, bHeal || bAttack ? 1.0f : 0.0f, DeltaSeconds, bHeal || bAttack ? 16.0f : 6.0f);
+	// Ease in and out without dropping the weapon when locomotion changes underneath.
+	UpperBlend = FMath::Clamp(UpperBlend + (bHeal || bAttack ? DeltaSeconds / RaiseTime : -DeltaSeconds / LowerTime), 0.0f, 1.0f);
+	State.UpperAlpha = FMath::SmoothStep(0.0f, 1.0f, UpperBlend);
 	TimeSinceAttack += DeltaSeconds;
 
 	// Hit
@@ -248,6 +268,11 @@ void UDERoleAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		bHitActive = State.HitTime < Length;
 		State.HitTime = FMath::Min(State.HitTime, Length);
 		State.HitAlpha = FMath::Clamp((Length - State.HitTime) / 0.12f, 0.0f, 1.0f);
+		// Keep a readable flinch without throwing the gun off target during a burst.
+		if (State.Upper == Anims.Attack)
+		{
+			State.HitAlpha *= FMath::Lerp(1.0f, AimingFlinchScale, State.UpperAlpha);
+		}
 	}
 
 	GetProxyOnGameThread<FDERoleAnimInstanceProxy>().State = State;
