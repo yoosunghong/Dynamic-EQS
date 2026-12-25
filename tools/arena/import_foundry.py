@@ -88,8 +88,8 @@ def master(name):
     return mat
 
 
-def surface(stone, patina, normal):
-    mat = master('M_Cast' if stone else 'M_Coated')
+def surface(stone, patina, normal, name=None):
+    mat = master(name or ('M_Cast' if stone else 'M_Coated'))
     mask = node(mat, 'TextureSample', -1000, 0, texture=patina,
                 sampler_type=u.MaterialSamplerType.SAMPLERTYPE_MASKS)
     tint = node(mat, 'VectorParameter', -1000, -300, parameter_name='Pigment',
@@ -190,8 +190,9 @@ def build_meshes():
         u.log(f'FOUNDRY {key} {mesh.get_num_triangles(0)} tris {mesh.get_bounds()}')
 
 
-args = u.SystemLibrary.get_command_line()
-if '-MeshesOnly' not in args:
-    build_materials()
-if '-MaterialsOnly' not in args:
-    build_meshes()
+if __name__ == '__main__':
+    args = u.SystemLibrary.get_command_line()
+    if '-MeshesOnly' not in args:
+        build_materials()
+    if '-MaterialsOnly' not in args:
+        build_meshes()

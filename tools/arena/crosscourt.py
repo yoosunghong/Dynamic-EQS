@@ -47,7 +47,7 @@ def spawn(cls, pos, label, folder, rotation=u.Rotator()):
     return actor
 
 
-def arena(index, origin, art, classes):
+def arena(index, origin, art, classes, field=field, scenery=SCENERY, style="Foundry"):
     folder = f"Court_{index:02d}"
 
     def at(x, y, z):
@@ -64,13 +64,14 @@ def arena(index, origin, art, classes):
         return actor
 
     def dress(key, x=0, y=0, suffix=""):
-        actor = spawn(u.StaticMeshActor, at(x, y, 0), key + suffix, folder + "/Foundry")
+        actor = spawn(u.StaticMeshActor, at(x, y, 0), key + suffix, folder + "/" + style)
         c = actor.static_mesh_component
         c.set_static_mesh(art[key])
         c.set_collision_profile_name("NoCollision")
         if key in EFFECTS:
             c.set_cast_shadow(False)
-        actor.tags = ["Foundry", f"Court_{index}"]
+        actor.tags = [style, f"Court_{index}"]
+        return actor
 
     length, width = field.LENGTH, field.WIDTH
     solid("Floor", 0, 0, -60, length + 300, width + 300, 120)
@@ -79,12 +80,14 @@ def arena(index, origin, art, classes):
     for i, (x, y, dx, dy, h) in enumerate(field.cover()):
         block = solid(f"Cover_{i:02d}", x, y, h / 2, dx, dy, h)
         block.tags = ["Cover", "ScopedCover", f"CoverEnv_{index}"]
-    for key in SCENERY:
-        dress(key)
+    for key in scenery:
+        mesh_actor = dress(key)
+        if key in getattr(field, "UNSHADOWED", ()):
+            mesh_actor.static_mesh_component.set_cast_shadow(False)
 
-    # Keep the top of the navigation volume below the shortest cover.
+    # The flat court excludes obstacle tops. Raised walkways need more headroom.
     volume = spawn(u.NavMeshBoundsVolume, at(0, 0, -60), "Navigation", folder)
-    volume.set_actor_scale3d(V(length / 200, width / 200, 2))
+    volume.set_actor_scale3d(V(length / 200, width / 200, getattr(field, "NAV_SCALE_Z", 2)))
     nav.get_navigation_system(volume).on_navigation_bounds_updated(volume)
 
     points = []
@@ -95,7 +98,8 @@ def arena(index, origin, art, classes):
         cp.initial_owner = -1
         cp.set_editor_property("show_debug_info", False)
         cp.capture_zone.set_sphere_radius(500)
-        dress("Claim", x, y, "_" + letter)
+        if "Claim" in art:
+            dress("Claim", x, y, "_" + letter)
         cp.point_mesh.set_static_mesh(u.load_asset("/Engine/BasicShapes/Cylinder"))
         cp.point_mesh.set_material(0, art["Owner"])
         cp.point_mesh.set_collision_profile_name("NoCollision")
@@ -117,7 +121,8 @@ def arena(index, origin, art, classes):
         config.de_spawn_area = area
         config.team_data = u.load_asset(f"/Game/Game/Data/DA_{color}Team")
         teams.append(config)
-        dress("Deploy" + color, x, 0)
+        if "Deploy" + color in art:
+            dress("Deploy" + color, x, 0)
 
     manager = spawn(classes["MatchManager"], at(0, 0, 850), "Match", folder)
     manager.team_configs = teams
@@ -162,10 +167,10 @@ def create():
     u.log("CROSSCOURT geometry saved")
 
 
-def reload_map():
-    require(u.get_editor_subsystem(u.LevelEditorSubsystem).load_level(MAP), MAP)
+def reload_map(path=MAP):
+    require(u.get_editor_subsystem(u.LevelEditorSubsystem).load_level(path), path)
     world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
-    require(world.get_path_name() == MAP + ".Crosscourt_5v5", world.get_path_name())
+    require(world.get_path_name() == path + "." + path.rsplit("/", 1)[1], world.get_path_name())
     return world
 
 
@@ -193,7 +198,7 @@ def verify_art(index, meshes):
                     "Particle motion UV missing")
 
 
-def verify_court(world, index, meshes):
+def verify_court(world, index, meshes, field=field):
     ox, oy = field.ORIGINS[index]
 
     def trace(x, y, z, x2, y2, z2):
@@ -226,20 +231,21 @@ def verify_court(world, index, meshes):
             require(not path or not path.is_valid() or path.is_partial(), f"Connected courts {index}, {j}")
 
 
-def verify(world):
+def verify(world, field=field, verify_art=verify_art, style="CROSSCOURT"):
     all_actors = actors.get_all_level_actors()
     envs = [a for a in all_actors if isinstance(a, u.DEScholaEnvironment)]
     meshes = [a for a in all_actors if isinstance(a, u.StaticMeshActor)]
     require(all(a.static_mesh_component.static_mesh for a in meshes), "Missing mesh")
     require(sorted(e.environment_id for e in envs) == list(range(8)), "Invalid environments")
-    u.log(f"CROSSCOURT {len(meshes)} meshes, {sum(isinstance(a, u.RecastNavMesh) for a in all_actors)} Recast")
-    shader = u.load_asset(INDUSTRIAL + "/M_RisingSparks")
-    for prop in (u.MaterialProperty.MP_WORLD_POSITION_OFFSET, u.MaterialProperty.MP_EMISSIVE_COLOR):
-        require(u.MaterialEditingLibrary.get_material_property_input_node(shader, prop), "Particle shader")
+    u.log(f"{style} {len(meshes)} meshes, {sum(isinstance(a, u.RecastNavMesh) for a in all_actors)} Recast")
+    if style == "CROSSCOURT":
+        shader = u.load_asset(INDUSTRIAL + "/M_RisingSparks")
+        for prop in (u.MaterialProperty.MP_WORLD_POSITION_OFFSET, u.MaterialProperty.MP_EMISSIVE_COLOR):
+            require(u.MaterialEditingLibrary.get_material_property_input_node(shader, prop), "Particle shader")
     count = 0
     for env in envs:
         i = env.environment_id
-        verify_court(world, i, meshes)
+        verify_court(world, i, meshes, field)
         verify_art(i, meshes)
         manager = env.owned_match_manager
         require(env.trainer_class and env.gym_connector_manager.connector and manager.reward_data, "Setup")
@@ -267,14 +273,15 @@ def verify(world):
                     world, area.get_actor_location(), p.get_actor_location())
                 require(path and path.is_valid() and not path.is_partial(), f"No path {i} {team.team_id} {p.point_id}")
                 count += 1
-    u.log(f"CROSSCOURT PASS paths={count}")
+    u.log(f"{style} PASS paths={count}")
 
 
-if "-GenerateCrosscourt" in u.SystemLibrary.get_command_line():
-    create()
-    current = reload_map()
-    u.SystemLibrary.execute_console_command(current, "RebuildNavigation")
-    verify(current)
-    require(levels.save_map(current, MAP), "Failed to save navigation")
-else:
-    verify(reload_map())
+if __name__ == "__main__":
+    if "-GenerateCrosscourt" in u.SystemLibrary.get_command_line():
+        create()
+        current = reload_map()
+        u.SystemLibrary.execute_console_command(current, "RebuildNavigation")
+        verify(current)
+        require(levels.save_map(current, MAP), "Failed to save navigation")
+    else:
+        verify(reload_map())
