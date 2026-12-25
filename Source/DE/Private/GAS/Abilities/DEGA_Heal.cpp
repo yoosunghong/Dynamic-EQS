@@ -12,6 +12,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/DESupportAnimInstance.h"
+#include "Animation/DERoleAnimInstance.h"
 #include "Types/DEClassTypes.h"
 #include "Data/DETeamData.h"
 
@@ -148,6 +149,12 @@ void UDEGA_Heal::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
 			{
 				CachedSupportAnimInstance->BeginHealLoop(Config.HealMontage);
 			}
+		}
+		else if (UDERoleAnimInstance* RoleAnim = Cast<UDERoleAnimInstance>(AnimInstance))
+		{
+			// Role clips loop on the channel flag alone; no montage is involved.
+			CachedSupportAnimInstance = RoleAnim;
+			RoleAnim->BeginHealLoop(nullptr);
 		}
 	}
 
@@ -340,6 +347,10 @@ void UDEGA_Heal::EndAbility(const FGameplayAbilitySpecHandle Handle,
 			});
 			CachedAnimInstance->Montage_SetEndDelegate(EndDelegate, Config.HealMontage);
 		}
+	}
+	else if (CachedSupportAnimInstance)
+	{
+		CachedSupportAnimInstance->StopHealLoop();
 	}
 	CachedAnimInstance = nullptr;
 	CachedSupportAnimInstance = nullptr;

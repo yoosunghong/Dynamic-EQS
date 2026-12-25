@@ -4,7 +4,51 @@
 #include "Engine/DataAsset.h"
 #include "DEClassData.generated.h"
 
+class UAnimSequence;
 class UDEAbilityData;
+class UStaticMesh;
+
+/**
+ * Clips for the code-driven UDERoleAnimInstance. When Idle is set, it is used instead of
+ * AnimationBlueprint and the attack / heal montages of the ability data.
+ */
+USTRUCT(BlueprintType)
+struct FDERoleAnimSet
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Animation")
+	TObjectPtr<UAnimSequence> Idle = nullptr;
+
+	/** The four runs share one length and start on the same foot, so they blend by phase. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Animation")
+	TObjectPtr<UAnimSequence> RunForward = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Animation")
+	TObjectPtr<UAnimSequence> RunBackward = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Animation")
+	TObjectPtr<UAnimSequence> RunLeft = nullptr;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Animation")
+	TObjectPtr<UAnimSequence> RunRight = nullptr;
+
+	/** Ground speed of the run clips at play rate 1, in cm/s. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Animation", meta = (ClampMin = "1"))
+	float RunSpeed = 380.0f;
+
+	/** Upper-body recoil from the aim pose. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Animation")
+	TObjectPtr<UAnimSequence> Attack = nullptr;
+
+	/** Upper-body loop while a heal is channelled. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Animation")
+	TObjectPtr<UAnimSequence> Heal = nullptr;
+
+	/** Flinch; applied relative to its first frame. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Animation")
+	TObjectPtr<UAnimSequence> Hit = nullptr;
+};
 
 /**
  * UDEClassData - Per-Class Configuration Data Asset
@@ -53,6 +97,18 @@ public:
 	/** Animation Blueprint for this class (null = use UDETeamData::AnimationBlueprint) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Visual")
 	TSubclassOf<UAnimInstance> AnimationBlueprint = nullptr;
+
+	/** Role clips. Idle set = use UDERoleAnimInstance instead of AnimationBlueprint. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Visual")
+	FDERoleAnimSet Anims;
+
+	/** Weapon attached to WeaponSocket. No collision; it never affects combat. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Visual")
+	TObjectPtr<UStaticMesh> WeaponMesh = nullptr;
+
+	/** Bone or socket that carries the weapon. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Visual")
+	FName WeaponSocket = TEXT("weapon");
 
 
 	//========================================
