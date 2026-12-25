@@ -79,7 +79,7 @@ def ring(x, y, z, r, width, mat, count=1, gap=0, start=0):
             polygon([point(i,r), point(i+1,r), point(i+1,r-width), point(i,r-width)], mat)
 
 
-def finish(name):
+def finish(name, scale_mode='FBX_SCALE_ALL', card_material=None):
     mesh = bpy.data.meshes.new('SM_'+name)
     mesh.from_pydata(verts, [], faces)
     mesh.update()
@@ -97,7 +97,9 @@ def finish(name):
         f.material_index = slots.index(key)
         axis = max(range(3), key=lambda i: abs(f.normal[i]))
         for j, k in enumerate(f.loop_indices):
-            if seed is None:
+            if key == card_material:
+                uv.data[k].uv = [(0,0),(1,0),(1,1),(0,1)][j]
+            elif seed is None:
                 x,y,z = verts[mesh.loops[k].vertex_index]
                 s,t = ((y,z),(x,z),(x,y))[axis]
                 uv.data[k].uv = (s/4, t/4)
@@ -109,7 +111,7 @@ def finish(name):
         obj.select_set(True)
         bpy.context.view_layer.objects.active = obj
         bpy.ops.export_scene.fbx(filepath=str(DEST/(mesh.name+'.fbx')), use_selection=True,
-            axis_forward='-Y', axis_up='Z', apply_scale_options='FBX_SCALE_ALL',
+            axis_forward='-Y', axis_up='Z', apply_scale_options=scale_mode,
             mesh_smooth_type='FACE', add_leaf_bones=False)
     print(name, len(faces), 'faces')
     verts.clear()
@@ -358,11 +360,12 @@ def sparks(name):
     finish(name)
 
 
-deck()
-barricades()
-perimeter()
-for kind in PARTICLES:
-    sparks(kind)
-if '--render' in sys.argv:
-    import preview
-    preview.render(objects, materials, DEST)
+if __name__ == '__main__':
+    deck()
+    barricades()
+    perimeter()
+    for kind in PARTICLES:
+        sparks(kind)
+    if '--render' in sys.argv:
+        import preview
+        preview.render(objects, materials, DEST)

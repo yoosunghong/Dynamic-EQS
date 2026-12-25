@@ -1,3 +1,39 @@
+# Skyreach 5v5
+
+[UE 5.6 레벨](../../Content/Game/Maps/Training/Skyreach_5v5.umap) · [배치](skyreach_layout.py) · [모델](skyreach_model.py) · [암벽](skyreach_geology.py) · [표면 텍스처](skyreach_maps.py) · [재질](skyreach_import.py) · [생성 및 검사](skyreach.py)
+
+코트당 144 × 96 m로, Crosscourt에 비해 가로·세로는 각각 20%, 면적은 44% 넓다. 8개 코트에 각각 5개 거점, 엄폐물 36개, 2 m 높이의 전망대에 오르는 경사로 4개와 관통 통로 2개가 있다. 경기 규칙과 팀 구성은 Crosscourt와 같다. 실험과 프로젝트의 기본 맵 설정은 그대로 두었다.
+
+UE 5.6에서 아래 명령으로 새 레벨을 연다. 아웃라이너에서 `Views` 폴더의 `Skyreach Plaza` 카메라를 우클릭해 Pilot으로 보면 중앙 광장의 기준 구도가 나온다. G 키로 에디터 아이콘을 숨길 수 있다.
+
+```powershell
+& E:\UE\UE_5.6\Engine\Binaries\Win64\UnrealEditor.exe "$PWD\DE.uproject" /Game/Game/Maps/Training/Skyreach_5v5
+```
+
+### 검사와 렌더링
+
+첫 명령은 저장된 레벨의 충돌과 재질, 팀 연결, 스폰에서 거점까지의 경로 80개, 경사로 32개, 통로 16개, 코트 간 경로 분리를 검사한다. 두 번째 명령은 경기를 시작하지 않고 `Saved/Skyreach`에 광장(`Plaza.png`), 조감도(`Overview.png`), B2 옆 바위(`Outcrop.png`), 폭포(`Waterfall.png`)를 저장한다.
+
+두 번째 명령에 `-SkyreachPrint`를 추가하면 광장은 3344×1880 해상도의 `Plaza2x.png`로 저장하고 기존 `Plaza.png`는 유지한다. 맵에는 낮은 오후 햇빛, 하늘빛, 안개, 전용 구름 재질과 접촉 그림자 설정을 저장했다. [캡처 스크립트](skyreach_capture.py)는 해당 에디터 프로세스에서만 그림자 맵과 구름, 주변광 차폐 품질을 높인다. 일반 뷰포트에서는 엔진 품질 설정에 따라 그림자가 덜 선명할 수 있다.
+
+B2 쪽 바위 세 덩이는 단순화한 충돌 상자를 쓰며, 외곽 산과 물줄기는 장식이다. 엄폐물은 모델과 충돌이 같은 좌표표를 쓴다. Skyreach의 경기 결과나 실시간 성능은 검증하지 않았다.
+
+```powershell
+$ue = 'E:\UE\UE_5.6\Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
+& $ue "$PWD\DE.uproject" -run=pythonscript "-script=$PWD/tools/arena/skyreach.py" -unattended -nullrhi -nosound -nop4 -stdout
+& $ue "$PWD\DE.uproject" /Game/Game/Maps/Training/Skyreach_5v5 "-ExecutePythonScript=$PWD/tools/arena/skyreach_capture.py" -RenderOffscreen -unattended -nosound -nop4 -stdout
+```
+
+### 다시 제작할 때
+
+아래 명령은 Skyreach 전용 메시·재질과 레벨을 덮어쓴다. 에디터에서 해당 레벨을 닫고 실행한다. 중간 파일인 TGA와 FBX는 `Saved/Skyreach`에 생성된다. 암석, 도장 금속, 포장면은 각각 별도의 마스크와 노멀맵을 쓴다. 폭포는 속도가 다른 두 층의 물줄기와 물보라를 한 텍스처에서 읽는다. 거점 소유색 재질은 기존 Crosscourt와 공유한다.
+
+```powershell
+.venv\Scripts\python.exe tools/arena/skyreach_maps.py
+& 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe' --background --factory-startup --python-exit-code 1 --python tools/arena/skyreach_model.py
+& $ue "$PWD\DE.uproject" -run=pythonscript "-script=$PWD/tools/arena/skyreach.py" -GenerateSkyreach -ImportSkyreach -unattended -nullrhi -nosound -nop4 -stdout
+```
+
 # Crosscourt 5v5 · Foundry
 
 [UE 5.6 레벨](../../Content/Game/Maps/Training/Crosscourt_5v5.umap) · [좌표](layout.py) · [생성 및 검사](crosscourt.py)
