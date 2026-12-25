@@ -233,6 +233,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Character|Appearance")
 	void ApplyClassAppearance(EDEClassType Class);
 
+	/** Give every body and weapon material that has a TeamColor parameter this team's colour. */
+	void ApplyTeamColor();
+
 
 	//========================================
 	// Scripted AI Support (Fixed-Opponent Training)
@@ -317,6 +320,10 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|UI")
 	TObjectPtr<UWidgetComponent> OverheadWidgetComponent;
+
+	/** Role weapon, carried by the weapon bone of the mesh. Visual only. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Visual")
+	TObjectPtr<UStaticMeshComponent> WeaponMeshComponent;
 
 
 	//========================================

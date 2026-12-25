@@ -24,7 +24,11 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Engine/CollisionProfile.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Animation/DERoleAnimInstance.h"
 #include "Perception/AIPerceptionStimuliSourceComponent.h"
 #include "Perception/AISense_Sight.h"
 #include "AIController.h"
@@ -58,6 +62,13 @@ ADEAgent::ADEAgent()
 	OverheadWidgetComponent->SetWidgetSpace(EWidgetSpace::Screen);
 	OverheadWidgetComponent->SetDrawSize(FVector2D(200.0f, 60.0f));
 	OverheadWidgetComponent->SetPivot(FVector2D(0.5f, 1.0f));
+
+	// Role weapon: assigned per class, never part of any trace, overlap or navigation.
+	WeaponMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WeaponMesh"));
+	WeaponMeshComponent->SetupAttachment(GetMesh());
+	WeaponMeshComponent->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
+	WeaponMeshComponent->SetGenerateOverlapEvents(false);
+	WeaponMeshComponent->SetCanEverAffectNavigation(false);
 
 	// Create third-person spectator camera
 	CameraSpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraSpringArm"));
@@ -410,6 +421,14 @@ float ADEAgent::ApplyDamageToSelf(float DamageAmount, AActor* DamageInstigator, 
 	}
 
 	float ActualDamage = OldHealth - AttributeSet->GetHealth();
+
+	if (ActualDamage > 0.0f && bIsAlive)
+	{
+		if (UDERoleAnimInstance* RoleAnim = Cast<UDERoleAnimInstance>(GetMesh()->GetAnimInstance()))
+		{
+			RoleAnim->PlayHit();
+		}
+	}
 
 	// Record in CombatStatsComponent (damage taken, instigator, contributor tracking)
 	if (CombatStats) CombatStats->RecordDamageTaken(ActualDamage, DamageInstigator);
@@ -792,13 +811,17 @@ void ADEAgent::ApplyClassAppearance(EDEClassType Class)
 	// ── Mesh & Animation Blueprint ──────────────────────────────────────────
 	if (USkeletalMeshComponent* InMesh = GetMesh())
 	{
+		const USkeletalMesh* PreviousMesh = InMesh->GetSkeletalMeshAsset();
+
 		// Class asset takes priority; fall back to team-level default.
 		USkeletalMesh* NewMesh = (SD && SD->SkeletalMesh)
 			? SD->SkeletalMesh.Get()
 			: TeamData->SkeletalMesh.Get();
 
-		if (NewMesh)
+		if (NewMesh && NewMesh != InMesh->GetSkeletalMeshAsset())
 		{
+			// Overrides belong to the previous mesh.
+			InMesh->EmptyOverrideMaterials();
 			InMesh->SetSkeletalMesh(NewMesh);
 		}
 
@@ -806,10 +829,35 @@ void ADEAgent::ApplyClassAppearance(EDEClassType Class)
 			? SD->AnimationBlueprint
 			: TeamData->AnimationBlueprint;
 
-		if (NewAnimBP)
+		if (SD && SD->Anims.Idle)
+		{
+			if (!Cast<UDERoleAnimInstance>(InMesh->GetAnimInstance()) || NewMesh != PreviousMesh)
+			{
+				InMesh->SetAnimInstanceClass(UDERoleAnimInstance::StaticClass());
+				if (UDERoleAnimInstance* RoleAnim = Cast<UDERoleAnimInstance>(InMesh->GetAnimInstance()))
+				{
+					RoleAnim->SetRoleAnims(SD->Anims);
+				}
+			}
+		}
+		else if (NewAnimBP)
 		{
 			InMesh->SetAnimInstanceClass(NewAnimBP);
 		}
+
+		// ── Weapon ───────────────────────────────────────────────────────────
+		UStaticMesh* NewWeapon = SD ? SD->WeaponMesh.Get() : nullptr;
+		if (WeaponMeshComponent->GetStaticMesh() != NewWeapon)
+		{
+			WeaponMeshComponent->EmptyOverrideMaterials();
+			WeaponMeshComponent->SetStaticMesh(NewWeapon);
+		}
+		if (NewWeapon)
+		{
+			WeaponMeshComponent->AttachToComponent(InMesh, FAttachmentTransformRules::SnapToTargetIncludingScale, SD->WeaponSocket);
+		}
+
+		ApplyTeamColor();
 	}
 
 	if (!SD) { return; }
@@ -842,13 +890,47 @@ void ADEAgent::ApplyClassAppearance(EDEClassType Class)
 
 	if (EffectiveAbilityData)
 	{
+		// Role characters play their own attack and heal clips. The montages in the ability
+		// data belong to other skeletons; every combat value is passed through unchanged.
+		FDEAttackAbilityConfig AttackConfig = EffectiveAbilityData->AttackConfig;
+		FDEHealAbilityConfig HealConfig = EffectiveAbilityData->HealConfig;
+		if (SD->Anims.Idle)
+		{
+			AttackConfig.AttackMontage = nullptr;
+			HealConfig.HealMontage = nullptr;
+		}
 		if (AttackAbility)
 		{
-			AttackAbility->SetConfig(EffectiveAbilityData->AttackConfig);
+			AttackAbility->SetConfig(AttackConfig);
 		}
 		if (HealAbility)
 		{
-			HealAbility->SetConfig(EffectiveAbilityData->HealConfig);
+			HealAbility->SetConfig(HealConfig);
+		}
+	}
+}
+
+void ADEAgent::ApplyTeamColor()
+{
+	static const FName ParamTeamColor(TEXT("TeamColor"));
+	const FLinearColor Color = GetTeamColor();
+
+	for (UMeshComponent* Component : { static_cast<UMeshComponent*>(GetMesh()), static_cast<UMeshComponent*>(WeaponMeshComponent) })
+	{
+		for (int32 i = 0; Component && i < Component->GetNumMaterials(); ++i)
+		{
+			UMaterialInterface* Material = Component->GetMaterial(i);
+			FLinearColor Current;
+			if (!Material || !Material->GetVectorParameterValue(ParamTeamColor, Current))
+			{
+				continue;
+			}
+			UMaterialInstanceDynamic* Dynamic = Cast<UMaterialInstanceDynamic>(Material);
+			if (!Dynamic)
+			{
+				Dynamic = Component->CreateDynamicMaterialInstance(i, Material);
+			}
+			Dynamic->SetVectorParameterValue(ParamTeamColor, Color);
 		}
 	}
 }
