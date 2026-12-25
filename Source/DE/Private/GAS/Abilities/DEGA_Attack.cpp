@@ -9,6 +9,7 @@
 #include "Team/DEMatchManager.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Animation/AnimInstance.h"
+#include "Animation/DERoleAnimInstance.h"
 #include "Types/DEClassTypes.h"
 #include "Data/DETeamData.h"
 #include "Kismet/KismetMathLibrary.h"
@@ -237,6 +238,11 @@ bool UDEGA_Attack::FireAtTarget(AActor* Target, const FGameplayAbilityActorInfo*
 	}
 
 	LastFireTime = OwnerChar->GetWorld()->GetTimeSeconds();
+
+	if (UDERoleAnimInstance* RoleAnim = Cast<UDERoleAnimInstance>(OwnerChar->GetMesh() ? OwnerChar->GetMesh()->GetAnimInstance() : nullptr))
+	{
+		RoleAnim->PlayAttack();
+	}
 
 	// Fire animation — montage is stored in the ability config so it works in
 	// both Test Mode (set on UDEAbilityData) and Training Mode (set via AbilityDataOverride).
