@@ -32,7 +32,7 @@ ADECapturePoint::ADECapturePoint()
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane.Plane"));
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Beam(TEXT("/Game/Game/UI/Spectator/M_PointBeam.M_PointBeam"));
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Beam(TEXT("/Game/Game/UI/Spectator/M_PointColumn.M_PointColumn"));
 	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Ring(TEXT("/Game/Game/UI/Spectator/M_PointRing.M_PointRing"));
 
 	// Light only: neither mesh may take part in traces, overlaps, navigation or shadows.

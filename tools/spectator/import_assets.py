@@ -1,7 +1,7 @@
 """Create the point-effect materials and import the HUD textures into /Game/Game/UI/Spectator.
 
-UnrealEditor-Cmd DE.uproject -run=pythonscript -script=<this> -unattended -nullrhi
-Overwrites only the assets in that folder. Opens and saves no level.
+UnrealEditor-Cmd DE.uproject -run=pythonscript -script=<this> -EnablePlugins=PythonScriptPlugin -unattended -nullrhi
+Delete the two M_*.uasset files there first. Touches only that folder; opens and saves no level.
 """
 from pathlib import Path
 
@@ -65,14 +65,16 @@ float fade = pow(1.0 - H, 1.6);
 float flow = 0.86 + 0.14 * sin(H * 70.0 - Time * 5.0) * sin(H * 23.0 - Time * 2.1);
 float alarm = lerp(1.0, 0.6 + 0.4 * sin(Time * 11.0), Contested);
 float solid = saturate(core * 0.55 + body * 1.1) * fade * side;
+// Someone standing in the light, or a camera close to it, must still be readable.
+fade *= lerp(0.04, 1.0, Behind * Behind) * lerp(0.3, 1.0, saturate((Distance - 250.0) / 1100.0));
+solid *= lerp(0.04, 1.0, Behind * Behind) * lerp(0.3, 1.0, saturate((Distance - 250.0) / 1100.0));
 return float4(BeamColor.rgb * (core * 1.5 + body * flow * 1.5) * fade * side * alarm, solid * 0.8);
 """
 
 
 def fresh(name):
     path = f"{DST}/{name}"
-    if EAL.does_asset_exist(path):
-        EAL.delete_asset(path)
+    assert not EAL.does_asset_exist(path), f"delete {path} first: ADECapturePoint holds it while the editor runs"
     m = tools.create_asset(name, DST, u.Material, u.MaterialFactoryNew())
     m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
     m.set_editor_property("blend_mode", u.BlendMode.BLEND_ALPHA_COMPOSITE)
@@ -150,7 +152,7 @@ custom(ring, RING, {
                      sampler_type=u.MaterialSamplerType.SAMPLERTYPE_MASKS), ""),
 })
 
-beam = fresh("M_PointBeam")
+beam = fresh("M_PointColumn")
 normal = node(beam, u.MaterialExpressionPixelNormalWS)
 camera = node(beam, u.MaterialExpressionCameraVectorWS)
 # Height above the floor, from the bounds so it does not depend on the mesh UVs.
@@ -168,6 +170,9 @@ custom(beam, BEAM, {
     "N": (normal, ""),
     "V": (camera, ""),
     "Height": (local, ""),
+    # 0 where something solid is right behind the surface, 1 where it is 3 m away.
+    "Behind": (node(beam, u.MaterialExpressionDepthFade, opacity_default=1.0, fade_distance_default=300.0), ""),
+    "Distance": (node(beam, u.MaterialExpressionPixelDepth), ""),
     "Time": (node(beam, u.MaterialExpressionTime), ""),
     "BeamColor": vector(beam, "BeamColor", u.LinearColor(1, 1, 1, 1)),
     "Contested": scalar(beam, "Contested"),
