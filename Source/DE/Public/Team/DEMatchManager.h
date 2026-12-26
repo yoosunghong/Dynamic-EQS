@@ -153,6 +153,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "DEMatchManager")
 	TArray<ADEAgent*> GetEnemyAgents(int32 TeamID) const;
 
+	/** Every spawned agent in spawn order (Red first), dead ones included */
+	const TArray<ADEAgent*>& GetAllAgents() const { return AllAgents; }
+
 	/** Total spawned agent count across both teams */
 	UFUNCTION(BlueprintPure, Category = "DEMatchManager")
 	int32 GetTotalAgentCount() const;
@@ -313,6 +316,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "DEMatchManager|Match")
 	float GetMatchTimer() const { return MatchTimer; }
+
+	/** Time since the match clock last advanced, 0 to 1 s. Display only. */
+	float GetClockFraction() const;
 
 	UFUNCTION(BlueprintPure, Category = "DEMatchManager|Match")
 	float GetTimeRemaining() const { return FMath::Max(0.0f, MaxMatchDuration - MatchTimer); }

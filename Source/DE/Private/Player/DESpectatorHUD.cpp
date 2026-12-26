@@ -1,127 +1,72 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Player/DESpectatorHUD.h"
+#include "../UI/SDESpectatorScreen.h"
+#include "Actors/DECapturePoint.h"
+#include "Components/WidgetComponent.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/Texture2D.h"
 #include "Player/DESpectatorController.h"
-#include "Characters/DEAgent.h"
-#include "GAS/Abilities/DEGA_Attack.h"
-#include "Types/DEClassTypes.h"
-#include "UI/DESpectatorOverlayWidget.h"
-#include "Blueprint/UserWidget.h"
+#include "Team/DEMatchManager.h"
+#include "UObject/ConstructorHelpers.h"
+#include "EngineUtils.h"
 
-// ---------------------------------------------------------------------------
-// Lifecycle
-// ---------------------------------------------------------------------------
+ADESpectatorHUD::ADESpectatorHUD()
+{
+	static ConstructorHelpers::FObjectFinder<UTexture2D> StrikeRed(TEXT("/Game/Game/UI/Spectator/T_Portrait_Strike_Red"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> StrikeBlue(TEXT("/Game/Game/UI/Spectator/T_Portrait_Strike_Blue"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> VanguardRed(TEXT("/Game/Game/UI/Spectator/T_Portrait_Vanguard_Red"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> VanguardBlue(TEXT("/Game/Game/UI/Spectator/T_Portrait_Vanguard_Blue"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> SupportRed(TEXT("/Game/Game/UI/Spectator/T_Portrait_Support_Red"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> SupportBlue(TEXT("/Game/Game/UI/Spectator/T_Portrait_Support_Blue"));
+	Portraits = { StrikeRed.Object, StrikeBlue.Object, VanguardRed.Object, VanguardBlue.Object, SupportRed.Object, SupportBlue.Object };
+}
 
 void ADESpectatorHUD::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (OverlayWidgetClass)
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	ADESpectatorController* Controller = Cast<ADESpectatorController>(PlayerOwner);
+	if (!FApp::CanEverRender() || !Viewport || !Controller) return;
+
+	TArray<FSlateBrush> Brushes;
+	Brushes.SetNum(6);
+	for (int32 i = 0; i < Brushes.Num(); ++i)
 	{
-		OverlayWidget = CreateWidget<UDESpectatorOverlayWidget>(GetWorld(), OverlayWidgetClass);
-		if (OverlayWidget)
+		if (Portraits.IsValidIndex(i) && Portraits[i])
 		{
-			OverlayWidget->AddToViewport();
+			Brushes[i].SetResourceObject(Portraits[i]);
+			Brushes[i].ImageSize = FVector2f(256, 256);
+		}
+		else
+		{
+			Brushes[i].DrawAs = ESlateBrushDrawType::NoDrawType;
 		}
 	}
+	SAssignNew(Screen, SDESpectatorScreen).Controller(Controller).Portraits(Brushes);
+	Viewport->AddViewportWidgetContent(Screen.ToSharedRef(), 10);
+
+	// The score strip and the point tags replace the widgets that float over each court.
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		if (!It->IsA<ADEMatchManager>() && !It->IsA<ADECapturePoint>()) continue;
+		It->ForEachComponent<UWidgetComponent>(false, [](UWidgetComponent* Widget) { Widget->SetHiddenInGame(true); });
+	}
 }
 
-// ---------------------------------------------------------------------------
-// DrawHUD — push live data to the overlay widget each frame
-// ---------------------------------------------------------------------------
-
-void ADESpectatorHUD::DrawHUD()
+void ADESpectatorHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	Super::DrawHUD();
-
-	if (!OverlayWidget) return;
-
-	ADEAgent* Agent = GetObservedCharacter();
-	if (!Agent)
+	UGameViewportClient* Viewport = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
+	if (Screen && Viewport)
 	{
-		OverlayWidget->SetVisibility(ESlateVisibility::Hidden);
-		return;
+		Viewport->RemoveViewportWidgetContent(Screen.ToSharedRef());
 	}
-
-	OverlayWidget->SetVisibility(ESlateVisibility::HitTestInvisible);
-
-	// ── Identity ────────────────────────────────────────────────────────────
-
-	const EDEClassType Class = Agent->GetCommandedClass();
-	FString ClassName;
-	FLinearColor ClassColor;
-
-	switch (Class)
-	{
-	case EDEClassType::Strike:
-		ClassName  = TEXT("STRIKE");
-		ClassColor = FLinearColor(1.0f, 0.15f, 0.05f, 1.0f);
-		break;
-	case EDEClassType::Vanguard:
-		ClassName  = TEXT("VANGUARD");
-		ClassColor = FLinearColor(0.1f, 0.4f, 1.0f, 1.0f);
-		break;
-	case EDEClassType::Support:
-		ClassName  = TEXT("SUPPORT");
-		ClassColor = FLinearColor(0.45f, 1.0f, 0.45f, 1.0f);
-		break;
-	default:
-		ClassName  = TEXT("UNKNOWN");
-		ClassColor = FLinearColor::White;
-		break;
-	}
-
-	const int32 TeamID = Agent->Execute_GetTeamID(Agent);
-	FString TeamName;
-	FLinearColor TeamLabelColor;
-	switch (TeamID)
-	{
-	case 0:
-		TeamName       = TEXT("RED");
-		TeamLabelColor = FLinearColor(1.0f, 0.15f, 0.05f, 1.0f);
-		break;
-	case 1:
-		TeamName       = TEXT("BLUE");
-		TeamLabelColor = FLinearColor(0.1f, 0.4f, 1.0f, 1.0f);
-		break;
-	default:
-		TeamName       = FString::Printf(TEXT("TEAM %d"), TeamID);
-		TeamLabelColor = Agent->TeamColor.A > 0.0f ? Agent->TeamColor : FLinearColor::White;
-		break;
-	}
-
-	OverlayWidget->UpdateAgentInfo(TeamName, TeamLabelColor, ClassName, ClassColor);
-
-	// ── Status bars ─────────────────────────────────────────────────────────
-
-	float HealthPct   = Agent->GetHealthPercentage();
-	float ManaPct     = Agent->GetManaPercentage();
-	int32 CurrentAmmo = 0;
-	int32 MaxAmmo     = 0;
-
-	if (UDEGA_Attack* Attack = Agent->GetAttackAbility())
-	{
-		CurrentAmmo = Attack->GetCurrentAmmo();
-		const float AmmoPct = Attack->GetAmmoPercentage();
-		MaxAmmo = (AmmoPct > 0.0f) ? FMath::RoundToInt(static_cast<float>(CurrentAmmo) / AmmoPct) : 0;
-	}
-
-	OverlayWidget->UpdateStatusBars(HealthPct, CurrentAmmo, MaxAmmo, ManaPct);
-
-	// ── EQS weights ─────────────────────────────────────────────────────────
-
-	OverlayWidget->UpdateEQSWeights(Agent->GetEQSWeights());
+	Screen.Reset();
+	Super::EndPlay(EndPlayReason);
 }
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-ADEAgent* ADESpectatorHUD::GetObservedCharacter() const
+FDEScreenHit ADESpectatorHUD::HitTest(const FVector2D& Pixel) const
 {
-	if (ADESpectatorController* SC = Cast<ADESpectatorController>(PlayerOwner))
-	{
-		return SC->GetObservedCharacter();
-	}
-	return nullptr;
+	return Screen ? Screen->HitTest(Pixel) : FDEScreenHit();
 }

@@ -9,7 +9,7 @@
 
 class USphereComponent;
 class UStaticMeshComponent;
-class UNiagaraComponent;
+class UMaterialInterface;
 class ADEMatchManager;
 
 /**
@@ -79,6 +79,12 @@ public:
 
 	bool CaptureCompleted() const { return bJustCaptured; }
 
+	/** Team the progress belongs to: the owner, or whoever last pushed a neutral point (-1 = nobody) */
+	int32 GetGaugeTeam() const { return GaugeTeam; }
+
+	/** 'A' to 'E' */
+	TCHAR GetLetter() const { return static_cast<TCHAR>(TEXT('A') + static_cast<int32>(PointID)); }
+
 	UFUNCTION(BlueprintCallable, Category = "DECapturePoint")
 	void ResetPoint();
 
@@ -117,8 +123,6 @@ protected:
 	//========================================
 	void CompleteCaptureSequence();
 	void UpdateVisuals();
-	void UpdateNiagaraColor();
-	void UpdateDonutVFX();
 	int32 GetAgentTeamID(AActor* Agent) const;
 	FLinearColor GetTeamColor(int32 TeamID) const;
 
@@ -135,13 +139,13 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	USphereComponent* CaptureZone;
 
-	/** Sky laser Niagara effect — center beam connecting to sky */
+	/** Light column at the centre: white while neutral, deepening to the team colour with progress */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-	UNiagaraComponent* TeamColorVFX;
+	UStaticMeshComponent* BeamMesh;
 
-	/** Donut ring Niagara effect — surrounds capture zone, shows progress */
+	/** Laser on the floor along the zone edge: the team colour fills it like a gauge */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-	UNiagaraComponent* DonutProgressVFX;
+	UStaticMeshComponent* RingMesh;
 
 	//========================================
 	// Configuration
@@ -169,23 +173,11 @@ public:
 	FString StrategicBonus = TEXT("Standard Position");
 
 	UPROPERTY(EditAnywhere, Category = "DECapturePoint|Debug")
-	bool bShowDebugInfo = true;
+	bool bShowDebugInfo = false;
 
-	/** Niagara system for the sky laser beam in the center */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "DECapturePoint|VFX")
-	class UNiagaraSystem* TeamColorVFXAsset;
-
-	/** Niagara system for the donut ring progress indicator surrounding the zone */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "DECapturePoint|VFX")
-	class UNiagaraSystem* DonutProgressVFXAsset;
-
-	/** Niagara color parameter name (used by both VFX systems) */
+	/** Height of the light column (cm) */
 	UPROPERTY(EditAnywhere, Category = "DECapturePoint|VFX")
-	FName VFXColorParameterName = FName("TeamColor");
-
-	/** Niagara progress parameter name (used by DonutProgressVFX) */
-	UPROPERTY(EditAnywhere, Category = "DECapturePoint|VFX")
-	FName VFXProgressParameterName = FName("CaptureProgress");
+	float BeamHeight = 2400.0f;
 
 	//========================================
 	// Events
@@ -218,8 +210,16 @@ protected:
 	bool bJustCaptured = false;
 	float PreviousProgress = 0.0f;
 
+	int32 GaugeTeam = -1;
+
 	UPROPERTY()
 	TObjectPtr<UMaterialInstanceDynamic> DynamicMaterial;
+
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> BeamMaterial;
+
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> RingMaterial;
 
 	TWeakObjectPtr<ADEMatchManager> OwnerMatchManager;
 

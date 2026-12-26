@@ -77,6 +77,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "ScriptedAI")
 	EScriptedAIState GetAIState() const { return CurrentState; }
 
+	/** Get base weights for a class (before tier/noise/state modification) */
+	static FDEEQSWeightParameters GetBaseWeights(EDEClassType Class);
+
 protected:
 	/** Current difficulty tier (set in editor: 0=Random, 1=Directed, 2=Full, 3=Expert) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ScriptedAI")
@@ -134,9 +137,6 @@ private:
 
 	/** Current state machine state */
 	EScriptedAIState CurrentState = EScriptedAIState::Patrol;
-
-	/** Get base weights for a class (before tier/noise/state modification) */
-	static FDEEQSWeightParameters GetBaseWeights(EDEClassType Class);
 
 	/** Apply tier modifiers to weights */
 	FDEEQSWeightParameters ApplyTierModifiers(const FDEEQSWeightParameters& Base) const;

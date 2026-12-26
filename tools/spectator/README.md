@@ -1,0 +1,39 @@
+# 관전 화면
+
+경기를 보면서 NPC를 고르고, 3인칭으로 따라가고, 두 경기장을 나란히 비교하는 화면이다. 코드는 `Source/DE/Private/UI`, `Source/DE/Private/Player`, `DECapturePoint`에 있다.
+
+## 실행
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\spectator\play.ps1
+```
+
+Skyreach를 창으로 열고 경기 8개를 계속 돌린다. 짝수 경기장의 Blue는 수작업 고정값, 홀수 경기장의 Blue는 학습 정책을 쓴다. 0·1번, 2·3번처럼 이웃한 두 경기장은 시드·역할·상대 난이도가 같다. 창을 닫으면 함께 끝난다.
+
+이 경기는 보기 위한 것이다. 아무것도 기록하지 않으며 r1·r2와 합치지 않는다. 에디터에서 Play만 누르면 정책 서버가 없어 Blue가 움직이지 않는다.
+
+주요 옵션: `-Width`, `-Height`, `-Tier`(Red 난이도 0~3), `-Games`(정한 횟수만 하고 종료), `-Map`, `-Engine`.
+
+## 조작
+
+| 입력 | 동작 |
+|---|---|
+| NPC 좌클릭 | 선택. 머리 위 홀로그램과 하단 정보창(체력, 목표, EQS 가중치) |
+| 왼쪽 프로필 좌클릭 | 그 NPC의 3인칭 시점 |
+| `Tab` 또는 오른쪽 위 TEAM COMPARE | 팀 비교 화면(자유카메라에서만) |
+| 비교 화면의 역할 이름 / A~E | 보는 역할 변경 / 그 점령지 보기 |
+| `Esc` | 한 단계 뒤로: 비교 → 3인칭 → 선택 해제 |
+| 우클릭 드래그 | 시점 회전 |
+| `W A S D`, 휠 | 자유카메라 이동, 속도 |
+| `1` `2` `3` | 다음 NPC, 자유카메라, 같은 역할의 다음 NPC |
+
+비교 화면은 PairId가 `Demo|manual|n`, `Demo|dynamic|n`인 두 경기장을 짝짓는다. 짝이 없으면 다른 두 경기장을 실제로 쓰는 가중치 이름과 함께 보여 준다.
+
+## 파일
+
+| 파일 | 내용 |
+|---|---|
+| `play.ps1`, `play.py` | 위 실행기 |
+| `portraits.py` → `textures.py` → `import_assets.py` | `Content/Game/UI/Spectator`의 초상화·글자·점령지 머티리얼을 다시 만드는 순서. 맵은 저장하지 않는다 |
+
+입력 테스트: 경기장을 `-game -RenderOffscreen`으로 열고 `-ExecCmds="Automation RunTests DE.Spectator.Input; Quit"`을 준다.

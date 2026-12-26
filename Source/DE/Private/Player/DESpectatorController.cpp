@@ -1,14 +1,53 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Player/DESpectatorController.h"
+#include "DECompareView.h"
 #include "Characters/DEAgent.h"
+#include "Player/DESpectatorHUD.h"
+#include "../UI/SDESpectatorScreen.h"
+#include "Team/DEMatchManager.h"
 #include "Camera/CameraComponent.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/LocalPlayer.h"
+#include "Framework/Application/IInputProcessor.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Widgets/SViewport.h"
 #include "Components/WidgetComponent.h"
 #include "EngineUtils.h"
 #include "TimerManager.h"
 #include "Math/RandomStream.h"
 #include "GameFramework/SpectatorPawn.h"
 #include "GameFramework/FloatingPawnMovement.h"
+
+class FDEEscapeKey : public IInputProcessor
+{
+public:
+	explicit FDEEscapeKey(ADESpectatorController* InOwner) : Owner(InOwner) {}
+
+	virtual void Tick(const float, FSlateApplication&, TSharedRef<ICursor>) override {}
+
+	virtual bool HandleKeyDownEvent(FSlateApplication&, const FKeyEvent& Event) override
+	{
+		if (Event.GetKey() != EKeys::Escape) return false;
+		// A held key repeats: it must not go on to close the next thing, or the session.
+		if (!Event.IsRepeat())
+		{
+			bTaken = IsViewportFocused() && Owner->GoBack();
+		}
+		return bTaken;
+	}
+
+private:
+	bool IsViewportFocused() const
+	{
+		const ULocalPlayer* Player = Owner.IsValid() ? Owner->GetLocalPlayer() : nullptr;
+		const TSharedPtr<SViewport> Viewport = Player && Player->ViewportClient ? Player->ViewportClient->GetGameViewportWidget() : nullptr;
+		return Viewport && Viewport->HasAnyUserFocusOrFocusedDescendants();
+	}
+
+	TWeakObjectPtr<ADESpectatorController> Owner;
+	bool bTaken = false;
+};
 
 ADESpectatorController::ADESpectatorController()
 {
@@ -21,9 +60,41 @@ void ADESpectatorController::BeginPlay()
 {
 	Super::BeginPlay();
 
-	bShowMouseCursor = false;
 	CurrentSpectatorSpeed = BaseSpectatorSpeed;
 	ApplySpectatorSpeed(CurrentSpectatorSpeed);
+
+	CompareView = NewObject<UDECompareView>(this);
+
+	// The cursor stays on screen to pick NPCs and portraits; the right button looks around.
+	bShowMouseCursor = true;
+	// With this capture mode the viewport drops left clicks, so SDESpectatorScreen takes them.
+	FInputModeGameAndUI Mode;
+	Mode.SetHideCursorDuringCapture(true);
+	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	SetInputMode(Mode);
+	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport())
+	{
+		Viewport->SetMouseCaptureMode(EMouseCaptureMode::CaptureDuringRightMouseDown);
+	}
+	if (IsLocalController() && FSlateApplication::IsInitialized())
+	{
+		EscapeKey = MakeShared<FDEEscapeKey>(this);
+		FSlateApplication::Get().RegisterInputPreProcessor(EscapeKey);
+	}
+}
+
+void ADESpectatorController::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (EscapeKey && FSlateApplication::IsInitialized())
+	{
+		FSlateApplication::Get().UnregisterInputPreProcessor(EscapeKey);
+	}
+	EscapeKey.Reset();
+	if (CompareView)
+	{
+		CompareView->Close();
+	}
+	Super::EndPlay(EndPlayReason);
 }
 
 void ADESpectatorController::Tick(float DeltaTime)
@@ -39,7 +110,12 @@ void ADESpectatorController::Tick(float DeltaTime)
 		}
 	}
 
-	// Mouse orbit while watching an agent.
+	if (CompareView)
+	{
+		CompareView->Update(DeltaTime);
+	}
+
+	// Mouse orbit while watching an agent. Deltas only arrive while the right button holds the capture.
 	// GetInputMouseDelta reads raw viewport hardware deltas — reliable with both Legacy and Enhanced Input.
 	if (bCameraActive && IsValid(CurrentTarget))
 	{
@@ -67,6 +143,8 @@ void ADESpectatorController::SetupInputComponent()
 	InputComponent->BindKey(EKeys::Two,   IE_Pressed, this, &ADESpectatorController::OnDisableCameraPressed);
 	InputComponent->BindKey(EKeys::Three, IE_Pressed, this, &ADESpectatorController::OnSameClassKeyPressed);
 
+	InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ADESpectatorController::ToggleCompare);
+
 	// Mouse wheel — adjust spectator movement speed
 	InputComponent->BindKey(EKeys::MouseScrollUp,   IE_Pressed, this, &ADESpectatorController::OnSpeedUp);
 	InputComponent->BindKey(EKeys::MouseScrollDown, IE_Pressed, this, &ADESpectatorController::OnSpeedDown);
@@ -78,6 +156,7 @@ void ADESpectatorController::SetupInputComponent()
 
 void ADESpectatorController::OnCameraKeyPressed()
 {
+	if (IsComparing()) return;
 	bIsKeyHeld = true;
 
 	// Collect / refresh the agent list every press
@@ -163,6 +242,144 @@ void ADESpectatorController::OnSameClassKeyPressed()
 	{
 		SwitchToAgent(Next);
 	}
+}
+
+// ---------------------------------------------------------------------------
+// Selection, third person, comparison
+// ---------------------------------------------------------------------------
+
+void ADESpectatorController::ClickAt(FVector2D Pixel)
+{
+	const ADESpectatorHUD* Screen = Cast<ADESpectatorHUD>(GetHUD());
+	const FDEScreenHit Hit = Screen ? Screen->HitTest(Pixel) : FDEScreenHit();
+	switch (Hit.Action)
+	{
+	case EDEScreenAction::ViewAgent:
+		if (const ADEMatchManager* Court = GetCourt())
+		{
+			if (Court->GetAllAgents().IsValidIndex(Hit.Value)) ViewAgent(Court->GetAllAgents()[Hit.Value]);
+		}
+		return;
+	case EDEScreenAction::OpenCompare:
+		ToggleCompare();
+		return;
+	case EDEScreenAction::CompareRole:
+		CompareView->NextRole();
+		return;
+	case EDEScreenAction::ComparePoint:
+		CompareView->TogglePoint(Hit.Value);
+		return;
+	default:
+		break;
+	}
+
+	if (!bCameraActive && !IsComparing())
+	{
+		SelectAgent(FindAgentAt(Pixel));
+	}
+}
+
+ADEAgent* ADESpectatorController::FindAgentAt(const FVector2D& Pixel) const
+{
+	const ADEMatchManager* Court = GetCourt();
+	if (!Court) return nullptr;
+
+	ADEAgent* Best = nullptr;
+	double BestDistance = UE_BIG_NUMBER;
+	for (ADEAgent* Agent : Court->GetAllAgents())
+	{
+		if (!IsValid(Agent)) continue;
+		const FVector Center = Agent->GetActorLocation();
+		FVector2D Feet, Head;
+		if (!ProjectWorldLocationToScreen(Center - FVector(0, 0, 88), Feet, true)
+			|| !ProjectWorldLocationToScreen(Center + FVector(0, 0, 96), Head, true)) continue;
+
+		// Within the body on screen, or a few pixels of it when the body is tiny.
+		const double Reach = FMath::Max(FVector2D::Distance(Feet, Head) * 0.3, 16.0);
+		const double Distance = FMath::PointDistToSegment(FVector(Pixel, 0), FVector(Feet, 0), FVector(Head, 0));
+		if (Distance < Reach && Distance < BestDistance)
+		{
+			BestDistance = Distance;
+			Best = Agent;
+		}
+	}
+	return Best;
+}
+
+void ADESpectatorController::SelectAgent(ADEAgent* Agent)
+{
+	SelectedAgent = Agent;
+	UpdateEnvironmentVisibility(GetObservedEnvID());
+}
+
+void ADESpectatorController::ViewAgent(ADEAgent* Agent)
+{
+	if (!IsValid(Agent) || IsComparing()) return;
+	SwitchToAgent(Agent);
+}
+
+bool ADESpectatorController::IsComparing() const
+{
+	return CompareView && CompareView->IsOpen();
+}
+
+void ADESpectatorController::ToggleCompare()
+{
+	if (!CompareView) return;
+	if (IsComparing())
+	{
+		CompareView->Close();
+		ResetIgnoreInputFlags();
+	}
+	else if (!bCameraActive)
+	{
+		CompareView->Open(GetCourt(), SelectedAgent.Get());
+		SetIgnoreMoveInput(IsComparing());
+		SetIgnoreLookInput(IsComparing());
+	}
+}
+
+bool ADESpectatorController::GoBack()
+{
+	if (IsComparing())
+	{
+		ToggleCompare();
+		return true;
+	}
+	if (bCameraActive)
+	{
+		DisableCamera();
+		return true;
+	}
+	if (SelectedAgent.IsValid())
+	{
+		SelectAgent(nullptr);
+		return true;
+	}
+	return false;
+}
+
+ADEMatchManager* ADESpectatorController::GetCourt() const
+{
+	if (bCameraActive && IsValid(CurrentTarget))
+	{
+		return CurrentTarget->GetMatchManager();
+	}
+	FVector Eye;
+	FRotator Look;
+	GetPlayerViewPoint(Eye, Look);
+	ADEMatchManager* Nearest = nullptr;
+	double Best = UE_BIG_NUMBER;
+	for (ADEMatchManager* Court : DECourts::All(GetWorld()))
+	{
+		const double Distance = FVector::DistSquared2D(Eye, DECourts::CenterOf(Court));
+		if (Distance < Best)
+		{
+			Best = Distance;
+			Nearest = Court;
+		}
+	}
+	return Nearest;
 }
 
 // ---------------------------------------------------------------------------
@@ -332,7 +549,15 @@ void ADESpectatorController::GetPlayerViewPoint(FVector& OutLocation, FRotator& 
 		// Camera follows the agent with a fixed offset and fixed rotation (locked at switch time)
 		// Negate X so positive CameraOffset.X means "behind the agent"
 		const FVector BehindOffset(-CameraOffset.X, CameraOffset.Y, CameraOffset.Z);
-		const FVector TargetLocation = CurrentTarget->GetActorLocation() + FixedCameraRotation.RotateVector(BehindOffset);
+		const FVector Pivot = CurrentTarget->GetActorLocation() + FVector(0, 0, 60);
+		FVector TargetLocation = CurrentTarget->GetActorLocation() + FixedCameraRotation.RotateVector(BehindOffset);
+		// Stay on this side of walls and cover.
+		FHitResult Hit;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(SpectatorCamera), false, CurrentTarget);
+		if (GetWorld()->SweepSingleByChannel(Hit, Pivot, TargetLocation, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(12.f), Params))
+		{
+			TargetLocation = Hit.Location;
+		}
 		const FRotator TargetRotation = FixedCameraRotation;
 
 		if (bIsBlending && ViewBlendTime > 0.f)
@@ -375,9 +600,10 @@ void ADESpectatorController::UpdateEnvironmentVisibility(int32 ObservedEnvID)
 
 		if (UWidgetComponent* Widget = Agent->OverheadWidgetComponent)
 		{
-			// -1 means camera off — show everything; otherwise hide other envs
-			const bool bVisible = (ObservedEnvID == -1) ||
-				(Agent->Execute_GetEnvID(Agent) == ObservedEnvID);
+			// -1 means camera off — show everything; otherwise hide other envs.
+			// The selected and the viewed agent have their own displays.
+			const bool bVisible = Agent != CurrentTarget && Agent != SelectedAgent.Get() &&
+				((ObservedEnvID == -1) || (Agent->Execute_GetEnvID(Agent) == ObservedEnvID));
 			Widget->SetHiddenInGame(!bVisible, false);
 		}
 	}
@@ -406,7 +632,15 @@ void ADESpectatorController::SwitchToAgent(ADEAgent* Agent)
 		CurrentTarget->bIsBeingObserved = false;
 	}
 
+	// The free camera waits where it was left.
+	if (!bCameraActive)
+	{
+		SetIgnoreMoveInput(true);
+		SetIgnoreLookInput(true);
+	}
+
 	CurrentTarget = Agent;
+	SelectedAgent = Agent;
 	bCameraActive = true;
 	Agent->bIsBeingObserved = true;
 
@@ -441,6 +675,7 @@ void ADESpectatorController::DisableCamera()
 	LockedEnvID          = -1;
 	bCameraActive        = false;
 	bIsCycling         = false;
+	ResetIgnoreInputFlags();
 
 	GetWorldTimerManager().ClearTimer(HoldTimerHandle);
 	GetWorldTimerManager().ClearTimer(CycleTimerHandle);

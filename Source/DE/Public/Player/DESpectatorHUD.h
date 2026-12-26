@@ -6,20 +6,16 @@
 #include "GameFramework/HUD.h"
 #include "DESpectatorHUD.generated.h"
 
-class ADESpectatorController;
-class ADEAgent;
-class UDESpectatorOverlayWidget;
+class SDESpectatorScreen;
+class UTexture2D;
+struct FDEScreenHit;
 
 /**
  * ADESpectatorHUD
  *
- * Widget-based HUD displayed while a spectator observes an agent via ADESpectatorController.
- * All display is delegated to UDESpectatorOverlayWidget — no Canvas primitives are drawn.
- *
- * Setup:
- *  1. Create a Widget Blueprint subclass of UDESpectatorOverlayWidget.
- *  2. Assign it to OverlayWidgetClass (on this HUD's Blueprint subclass or in the editor).
- *  3. The widget is created and added to the viewport automatically in BeginPlay.
+ * Puts SDESpectatorScreen on the viewport for ADESpectatorController. The screen reads
+ * the live match itself, so nothing is pushed to it here. It is not created when
+ * nothing is rendered (headless training and evaluation).
  */
 UCLASS()
 class DE_API ADESpectatorHUD : public AHUD
@@ -27,18 +23,18 @@ class DE_API ADESpectatorHUD : public AHUD
 	GENERATED_BODY()
 
 public:
-	virtual void BeginPlay() override;
-	virtual void DrawHUD() override;
+	ADESpectatorHUD();
 
-	/** Widget Blueprint class to instantiate as the spectator overlay */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "DESpectatorHUD|UI")
-	TSubclassOf<UDESpectatorOverlayWidget> OverlayWidgetClass;
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	/** What lies under a viewport position in pixels */
+	FDEScreenHit HitTest(const FVector2D& Pixel) const;
+
+	/** Role portraits: Strike, Vanguard, Support, each Red then Blue */
+	UPROPERTY(EditAnywhere, Category = "DESpectatorHUD|UI")
+	TArray<TObjectPtr<UTexture2D>> Portraits;
 
 private:
-	/** Live widget instance added to the viewport in BeginPlay */
-	UPROPERTY()
-	TObjectPtr<UDESpectatorOverlayWidget> OverlayWidget;
-
-	/** Get the currently observed DEAgent from the owning controller (null if none) */
-	ADEAgent* GetObservedCharacter() const;
+	TSharedPtr<SDESpectatorScreen> Screen;
 };
