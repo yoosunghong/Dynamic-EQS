@@ -66,6 +66,11 @@ void ADESpectatorHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
+void ADESpectatorHUD::SetScreenVisible(bool bVisible)
+{
+	if (Screen) Screen->SetVisibility(bVisible ? EVisibility::Visible : EVisibility::Hidden);
+}
+
 FDEScreenHit ADESpectatorHUD::HitTest(const FVector2D& Pixel) const
 {
 	return Screen ? Screen->HitTest(Pixel) : FDEScreenHit();

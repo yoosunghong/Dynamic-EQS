@@ -183,7 +183,7 @@ bool FDESpectatorInputTest::RunTest(const FString& Parameters)
 	Step([this, S]()
 	{
 		TestFalse(TEXT("Esc closes the comparison"), S->Player->IsComparing());
-		TestFalse(TEXT("The world is drawn again"), GEngine->GameViewport->bDisableWorldRendering);
+		TestTrue(TEXT("The world is drawn again"), GEngine->GameViewport->EngineShowFlags.StaticMeshes != 0);
 		S->Key(EKeys::Tab);
 	});
 	Step([this, S]()

@@ -44,6 +44,29 @@ TArray<ADEMatchManager*> DECourts::All(const UWorld* World)
 	return Courts;
 }
 
+void DECourts::HideWorld(const UWorld* World, bool bHide)
+{
+	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
+	if (!Viewport) return;
+	FEngineShowFlags& Flags = Viewport->EngineShowFlags;
+	Flags = FEngineShowFlags(ESFIM_Game);
+	if (!bHide) return;
+	Flags.SetStaticMeshes(false);
+	Flags.SetInstancedStaticMeshes(false);
+	Flags.SetSkeletalMeshes(false);
+	Flags.SetParticles(false);
+	Flags.SetTranslucency(false);
+	Flags.SetDecals(false);
+	Flags.SetLighting(false);
+	Flags.SetDynamicShadows(false);
+	Flags.SetGlobalIllumination(false);
+	Flags.SetAtmosphere(false);
+	Flags.SetCloud(false);
+	Flags.SetFog(false);
+	Flags.SetVolumetricFog(false);
+	Flags.SetPostProcessing(false);
+}
+
 EDEWeightSource DECourts::SourceOf(const ADEMatchManager* Court)
 {
 	if (!Court) return EDEWeightSource::None;
@@ -138,10 +161,7 @@ void UDECompareView::Open(const ADEMatchManager* Near, const ADEAgent* Agent)
 	Role = Agent ? Agent->GetCommandedClass() : EDEClassType::Strike;
 	Point = INDEX_NONE;
 	bOpen = true;
-	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport())
-	{
-		Viewport->bDisableWorldRendering = true;
-	}
+	DECourts::HideWorld(GetWorld(), true);
 }
 
 void UDECompareView::Close()
@@ -156,13 +176,7 @@ void UDECompareView::Close()
 		S.Brush = FSlateBrush();
 		S.Court.Reset();
 	}
-	if (UWorld* World = GetWorld())
-	{
-		if (UGameViewportClient* Viewport = World->GetGameViewport())
-		{
-			Viewport->bDisableWorldRendering = false;
-		}
-	}
+	DECourts::HideWorld(GetWorld(), false);
 }
 
 ADEAgent* UDECompareView::GetAgent(int32 Index) const

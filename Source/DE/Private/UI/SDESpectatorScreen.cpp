@@ -2,6 +2,7 @@
 
 #include "SDESpectatorScreen.h"
 #include "DEHoloPainter.h"
+#include "../Demo/DEDemoDirector.h"
 #include "../Player/DECompareView.h"
 #include "Actors/DECapturePoint.h"
 #include "Characters/DEAgent.h"
@@ -728,5 +729,5 @@ void SDESpectatorScreen::DrawCompare(FDEHoloPainter& P, const FVector2f& Size) c
 		P.Text(836, RowY, WeightNames[i], 20, White, EFont::Regular, 0.5f);
 		if (i < 6) P.LineGradient({ V2(700, RowY + 17), V2(836, RowY + 17), V2(968, RowY + 17) }, Hex(0x40608C, 0.15f), Hex(0x40608C, 0.75f), 1.f);
 	}
-	P.Text(836, 934, TEXT("TAB / ESC  close"), 12, Fade(Muted, 0.75f), EFont::Regular, 0.5f);
+	if (!DEDemo::IsEnabled()) P.Text(836, 934, TEXT("TAB / ESC  close"), 12, Fade(Muted, 0.75f), EFont::Regular, 0.5f);
 }

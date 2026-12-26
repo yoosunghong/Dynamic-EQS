@@ -2,6 +2,7 @@
 
 #include "Player/DESpectatorController.h"
 #include "DECompareView.h"
+#include "../Demo/DEDemoDirector.h"
 #include "Characters/DEAgent.h"
 #include "Player/DESpectatorHUD.h"
 #include "../UI/SDESpectatorScreen.h"
@@ -148,15 +149,42 @@ void ADESpectatorController::SetupInputComponent()
 	// Mouse wheel — adjust spectator movement speed
 	InputComponent->BindKey(EKeys::MouseScrollUp,   IE_Pressed, this, &ADESpectatorController::OnSpeedUp);
 	InputComponent->BindKey(EKeys::MouseScrollDown, IE_Pressed, this, &ADESpectatorController::OnSpeedDown);
+
+	if (DEDemo::IsEnabled())
+	{
+		for (const FKey& Key : { EKeys::R, EKeys::P, EKeys::F, EKeys::E, EKeys::G, EKeys::N })
+		{
+			FInputKeyBinding Binding(Key, IE_Pressed);
+			Binding.KeyDelegate.GetDelegateWithKeyForManualSet().BindUObject(this, &ADESpectatorController::OnDemoKey);
+			Binding.bExecuteWhenPaused = true;
+			InputComponent->KeyBindings.Add(Binding);
+		}
+	}
 }
 
 // ---------------------------------------------------------------------------
 // Input Callbacks
 // ---------------------------------------------------------------------------
 
+void ADESpectatorController::OnDemoKey(FKey Key)
+{
+	ADEDemoDirector* Demo = ADEDemoDirector::Get(GetWorld());
+	if (!Demo) return;
+	const EDEDemoMode Mode = Demo->GetMode();
+	const bool bMatch = Mode == EDEDemoMode::Compare || Mode == EDEDemoMode::Grid || Mode == EDEDemoMode::Watch;
+	if (!bMatch) return;
+	if (Key == EKeys::R) Demo->Restart();
+	else if (Key == EKeys::P) Demo->TogglePause();
+	else if (Key == EKeys::F) Demo->CycleSpeed();
+	else if (Key == EKeys::E && Mode != EDEDemoMode::Grid) Demo->ToggleCandidates();
+	else if (Key == EKeys::G && Mode == EDEDemoMode::Compare) Demo->CycleFixedWeights();
+	else if (Key == EKeys::N && Mode == EDEDemoMode::Compare) Demo->ShowPair(Demo->GetPair() + 1);
+}
+
 void ADESpectatorController::OnCameraKeyPressed()
 {
-	if (IsComparing()) return;
+	const ADEDemoDirector* Demo = ADEDemoDirector::Get(GetWorld());
+	if (IsComparing() || (Demo && Demo->GetMode() != EDEDemoMode::Watch)) return;
 	bIsKeyHeld = true;
 
 	// Collect / refresh the agent list every press
@@ -326,24 +354,46 @@ bool ADESpectatorController::IsComparing() const
 void ADESpectatorController::ToggleCompare()
 {
 	if (!CompareView) return;
+	if (ADEDemoDirector* Demo = ADEDemoDirector::Get(GetWorld()))
+	{
+		// The demo owns which screen is open.
+		if (IsComparing()) Demo->SetMode(EDEDemoMode::Watch);
+		else if (Demo->GetMode() == EDEDemoMode::Watch && !bCameraActive) Demo->SetMode(EDEDemoMode::Compare);
+		return;
+	}
 	if (IsComparing())
 	{
-		CompareView->Close();
-		ResetIgnoreInputFlags();
+		CloseTop();
 	}
 	else if (!bCameraActive)
 	{
-		CompareView->Open(GetCourt(), SelectedAgent.Get());
-		SetIgnoreMoveInput(IsComparing());
-		SetIgnoreLookInput(IsComparing());
+		OpenCompare(GetCourt());
 	}
+}
+
+void ADESpectatorController::OpenCompare(const ADEMatchManager* Near)
+{
+	CompareView->Open(Near, SelectedAgent.Get());
+	SetIgnoreMoveInput(IsComparing());
+	SetIgnoreLookInput(IsComparing());
 }
 
 bool ADESpectatorController::GoBack()
 {
+	if (ADEDemoDirector* Demo = ADEDemoDirector::Get(GetWorld()))
+	{
+		Demo->Back();
+		return true;
+	}
+	return CloseTop();
+}
+
+bool ADESpectatorController::CloseTop()
+{
 	if (IsComparing())
 	{
-		ToggleCompare();
+		CompareView->Close();
+		ResetIgnoreInputFlags();
 		return true;
 	}
 	if (bCameraActive)

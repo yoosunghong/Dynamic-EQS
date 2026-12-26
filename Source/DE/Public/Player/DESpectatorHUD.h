@@ -30,6 +30,7 @@ public:
 
 	/** What lies under a viewport position in pixels */
 	FDEScreenHit HitTest(const FVector2D& Pixel) const;
+	void SetScreenVisible(bool bVisible);
 
 	/** Role portraits: Strike, Vanguard, Support, each Red then Blue */
 	UPROPERTY(EditAnywhere, Category = "DESpectatorHUD|UI")

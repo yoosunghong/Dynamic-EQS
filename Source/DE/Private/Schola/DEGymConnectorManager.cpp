@@ -1,4 +1,5 @@
 #include "Schola/DEGymConnectorManager.h"
+#include "../Demo/DEDemoDirector.h"
 
 ADEGymConnectorManager::ADEGymConnectorManager()
 {
@@ -38,5 +39,13 @@ void ADEGymConnectorManager::Tick(float DeltaTime)
 
 void ADEGymConnectorManager::BeginPlay()
 {
+    if (DEDemo::IsEnabled())
+    {
+        // ADEDemoDirector steps the environments: no gRPC server, nothing listening on a port.
+        AActor::BeginPlay();
+        SetActorTickEnabled(false);
+        GetWorld()->SpawnActor<ADEDemoDirector>();
+        return;
+    }
     Super::BeginPlay();
 }

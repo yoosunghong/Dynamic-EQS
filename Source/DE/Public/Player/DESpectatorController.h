@@ -76,6 +76,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Spectator")
 	bool GoBack();
 
+	/** GoBack without the demo's menu above it. */
+	bool CloseTop();
+	void OpenCompare(const ADEMatchManager* Near);
+
 	/** Left click at a viewport position in pixels */
 	UFUNCTION(BlueprintCallable, Category = "Spectator")
 	void ClickAt(FVector2D Pixel);
@@ -154,6 +158,7 @@ private:
 	void OnSameClassKeyPressed();
 	void OnSpeedUp();
 	void OnSpeedDown();
+	void OnDemoKey(FKey Key);
 
 	void ApplySpectatorSpeed(float NewSpeed);
 

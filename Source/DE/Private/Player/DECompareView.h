@@ -27,6 +27,12 @@ namespace DECourts
 	int32 NumberOf(const ADEAgent* Agent);
 	/** Match clock with tenths. The clock itself only advances once a second. */
 	float ClockOf(const ADEMatchManager* Court);
+	/**
+	 * Leave the player's own view empty while captured feeds cover it. The view is still rendered:
+	 * with UGameViewportClient::bDisableWorldRendering the renderer never finishes a frame, and
+	 * every capture leaks (about 0.45 GB a second with two feeds).
+	 */
+	void HideWorld(const UWorld* World, bool bHide);
 }
 
 /** One court on the comparison screen. */
