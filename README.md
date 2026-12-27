@@ -13,6 +13,9 @@ For a 5v5 arena that works without the external ModularSciFi geometry, open
 The [layout and verification guide](tools/arena/README.md) covers its eight parallel courts.
 The original training level is unchanged. The fixed-vs-dynamic experiment now runs on this arena.
 
+A [standalone Windows demo](tools/demo/README.md) runs the learned policy inside the game and shows it
+next to hand-fixed weights, with no editor or Python. Its scores are not experiment results.
+
 ## Architecture
 
 ```

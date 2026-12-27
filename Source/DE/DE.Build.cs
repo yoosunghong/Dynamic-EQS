@@ -42,6 +42,7 @@ public class DE : ModuleRules
         PrivateDependencyModuleNames.AddRange(new string[]
         {
             "GameplayTasks",
+            "EngineSettings",
         });
 
         // Add Public directory to include paths

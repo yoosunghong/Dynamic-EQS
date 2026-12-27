@@ -9,9 +9,7 @@
 #include "Characters/DEAgent.h"
 #include "Team/DEMatchManager.h"
 #include "Data/DETeamData.h"
-#include "NiagaraComponent.h"
-#include "NiagaraSystem.h"
-#include "Player/DESpectatorController.h"
+#include "UObject/ConstructorHelpers.h"
 
 ADECapturePoint::ADECapturePoint()
 {
@@ -32,17 +30,27 @@ ADECapturePoint::ADECapturePoint()
 	PointMesh->SetupAttachment(RootComponent);
 	PointMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-	// Sky laser — sits at zone center, points upward
-	TeamColorVFX = CreateDefaultSubobject<UNiagaraComponent>(TEXT("TeamColorVFX"));
-	TeamColorVFX->SetupAttachment(RootComponent);
-	TeamColorVFX->SetRelativeLocation(FVector(0.0f, 0.0f, 0.0f));
-	TeamColorVFX->bAutoActivate = true;
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane.Plane"));
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Beam(TEXT("/Game/Game/UI/Spectator/M_PointColumn.M_PointColumn"));
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Ring(TEXT("/Game/Game/UI/Spectator/M_PointRing.M_PointRing"));
 
-	// Donut ring — centered at origin, driven by CaptureProgress / TeamColor params
-	DonutProgressVFX = CreateDefaultSubobject<UNiagaraComponent>(TEXT("DonutProgressVFX"));
-	DonutProgressVFX->SetupAttachment(RootComponent);
-	DonutProgressVFX->SetRelativeLocation(FVector(0.0f, 0.0f, 0.0f));
-	DonutProgressVFX->bAutoActivate = true;
+	// Light only: neither mesh may take part in traces, overlaps, navigation or shadows.
+	auto MakeEffect = [this](const TCHAR* Name, UStaticMesh* Mesh, UMaterialInterface* Material)
+	{
+		UStaticMeshComponent* Effect = CreateDefaultSubobject<UStaticMeshComponent>(Name);
+		Effect->SetupAttachment(RootComponent);
+		Effect->SetStaticMesh(Mesh);
+		Effect->SetMaterial(0, Material);
+		Effect->SetCollisionProfileName(TEXT("NoCollision"));
+		Effect->SetGenerateOverlapEvents(false);
+		Effect->SetCanEverAffectNavigation(false);
+		Effect->SetCastShadow(false);
+		Effect->bReceivesDecals = false;
+		return Effect;
+	};
+	BeamMesh = MakeEffect(TEXT("BeamMesh"), Cylinder.Object, Beam.Object);
+	RingMesh = MakeEffect(TEXT("RingMesh"), Plane.Object, Ring.Object);
 }
 
 void ADECapturePoint::BeginPlay()
@@ -59,21 +67,21 @@ void ADECapturePoint::BeginPlay()
 		DynamicMaterial = PointMesh->CreateAndSetMaterialInstanceDynamic(0);
 	}
 
-	if (TeamColorVFX && TeamColorVFXAsset)
+	// The owner plate lies on the floor; the actor origin does not.
+	const float Floor = (PointMesh ? PointMesh->GetRelativeLocation().Z : 0.0f) + 3.0f;
+	// Engine shapes are 100 cm wide. M_PointRing draws in centimetres on an 11 m plane.
+	RingMesh->SetRelativeLocation(FVector(0.0f, 0.0f, Floor));
+	RingMesh->SetRelativeScale3D(FVector(11.0f * CaptureRadius / 500.0f, 11.0f * CaptureRadius / 500.0f, 1.0f));
+	BeamMesh->SetRelativeLocation(FVector(0.0f, 0.0f, Floor + BeamHeight * 0.5f));
+	BeamMesh->SetRelativeScale3D(FVector(2.1f, 2.1f, BeamHeight / 100.0f));
+	RingMaterial = RingMesh->CreateDynamicMaterialInstance(0);
+	BeamMaterial = BeamMesh->CreateDynamicMaterialInstance(0);
+	if (RingMaterial)
 	{
-		TeamColorVFX->SetAsset(TeamColorVFXAsset);
-		TeamColorVFX->Activate();
-	}
-
-	if (DonutProgressVFX && DonutProgressVFXAsset)
-	{
-		DonutProgressVFX->SetAsset(DonutProgressVFXAsset);
-		DonutProgressVFX->Activate();
+		RingMaterial->SetScalarParameterValue(TEXT("Letter"), static_cast<float>(PointID));
 	}
 
 	UpdateVisuals();
-	UpdateNiagaraColor();
-	UpdateDonutVFX();
 
 	// Start timer-based capture update at 10Hz (replaces per-frame Tick)
 	constexpr float CaptureUpdateInterval = 0.1f;
@@ -89,7 +97,6 @@ void ADECapturePoint::CaptureUpdateTick()
 	bJustCaptured = false;
 	UpdateCaptureProgress(DeltaTime);
 	UpdateVisuals();
-	UpdateDonutVFX();
 
 	if (bShowDebugInfo)
 	{
@@ -176,8 +183,6 @@ void ADECapturePoint::UpdateCaptureProgress(float DeltaTime)
 				{
 					OwnerMatchManager->RecountCapturePoints();
 				}
-
-				UpdateNiagaraColor();
 			}
 		}
 		else
@@ -220,8 +225,6 @@ void ADECapturePoint::CompleteCaptureSequence()
 	bJustCaptured = true;
 
 	OnPointCaptured_Delegate.Broadcast(PreviousOwner, CurrentOwner);
-	UpdateNiagaraColor();
-	UpdateDonutVFX();
 
 	UE_LOG(LogTemp, Log, TEXT("DECapturePoint %s captured! %d -> %d"),
 		*UEnum::GetValueAsString(PointID), PreviousOwner, CurrentOwner);
@@ -229,6 +232,25 @@ void ADECapturePoint::CompleteCaptureSequence()
 
 void ADECapturePoint::UpdateVisuals()
 {
+	if (CurrentOwner != -1)            GaugeTeam = CurrentOwner;
+	else if (CapturingTeam != -1)      GaugeTeam = CapturingTeam;
+	else if (CaptureProgress <= 0.0f)  GaugeTeam = -1;
+
+	if (RingMaterial && BeamMaterial)
+	{
+		// The team colours are close to black in green; lift them so they read as light.
+		const FLinearColor White(0.8f, 0.88f, 1.0f);
+		const FLinearColor Team = (GaugeTeam == -1) ? White : GetTeamColor(GaugeTeam) + FLinearColor(0.03f, 0.05f, 0.03f, 0.0f);
+		const float Contested = IsContested() ? 1.0f : 0.0f;
+
+		RingMaterial->SetVectorParameterValue(TEXT("TeamColor"), Team);
+		RingMaterial->SetScalarParameterValue(TEXT("Progress"), GaugeTeam == -1 ? 0.0f : CaptureProgress);
+		RingMaterial->SetScalarParameterValue(TEXT("Owned"), CurrentOwner == -1 ? 0.0f : 1.0f);
+		RingMaterial->SetScalarParameterValue(TEXT("Contested"), Contested);
+		BeamMaterial->SetVectorParameterValue(TEXT("BeamColor"), FMath::Lerp(White, Team * 2.2f, CaptureProgress));
+		BeamMaterial->SetScalarParameterValue(TEXT("Contested"), Contested);
+	}
+
 	if (!DynamicMaterial) return;
 
 	static const FName ParamTeamColor(TEXT("TeamColor"));
@@ -240,31 +262,6 @@ void ADECapturePoint::UpdateVisuals()
 	DynamicMaterial->SetVectorParameterValue(ParamTeamColor, TeamCol);
 	DynamicMaterial->SetScalarParameterValue(ParamCaptureProgress, CaptureProgress);
 	DynamicMaterial->SetScalarParameterValue(ParamIsContested, IsContested() ? 1.0f : 0.0f);
-}
-
-void ADECapturePoint::UpdateNiagaraColor()
-{
-	const FLinearColor Color = GetTeamColor(CurrentOwner);
-
-	if (TeamColorVFX)
-	{
-		TeamColorVFX->SetVariableLinearColor(VFXColorParameterName, Color);
-	}
-
-	if (DonutProgressVFX)
-	{
-		DonutProgressVFX->SetVariableLinearColor(VFXColorParameterName, Color);
-	}
-}
-
-void ADECapturePoint::UpdateDonutVFX()
-{
-	if (!DonutProgressVFX) return;
-
-	// Use capturing team color when actively being captured, otherwise owner color
-	const int32 DisplayTeam = (CapturingTeam != -1) ? CapturingTeam : CurrentOwner;
-	DonutProgressVFX->SetVariableLinearColor(VFXColorParameterName, GetTeamColor(DisplayTeam));
-	DonutProgressVFX->SetVariableFloat(VFXProgressParameterName, CaptureProgress);
 }
 
 bool ADECapturePoint::IsContested() const
@@ -280,8 +277,6 @@ void ADECapturePoint::ResetPoint()
 	bJustCaptured = false;
 	AgentsInZoneByTeam.Empty();
 	UpdateVisuals();
-	UpdateNiagaraColor();
-	UpdateDonutVFX();
 }
 
 void ADECapturePoint::SetOwnership(int32 NewOwnerTeamID)
@@ -291,8 +286,6 @@ void ADECapturePoint::SetOwnership(int32 NewOwnerTeamID)
 	CaptureProgress = 0.0f;
 	OnPointCaptured_Delegate.Broadcast(PreviousOwner, CurrentOwner);
 	UpdateVisuals();
-	UpdateNiagaraColor();
-	UpdateDonutVFX();
 }
 
 void ADECapturePoint::SetMatchManager(ADEMatchManager* InMatchManager)

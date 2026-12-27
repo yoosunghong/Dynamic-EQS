@@ -8,17 +8,24 @@
 #include "DESpectatorController.generated.h"
 
 class ADEAgent;
+class ADEMatchManager;
+class UDECompareView;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnObservedEnvChanged, int32, NewEnvID);
 
 /**
  * ADESpectatorController
  *
- * A player controller that lets a human observer cycle through AI agents using
- * keyboard buttons, viewing each agent through its third-person camera without
- * disrupting AI behavior (SetViewTargetWithBlend — no possession).
+ * A player controller that lets a human observer select AI agents, view them in
+ * third person and compare two courts, without disrupting AI behavior (no possession).
  *
- * Controls:
+ * Mouse (the cursor is always visible; hold the right button to look around):
+ *   Click an NPC        select it: hologram over its head and details at the bottom
+ *   Click a portrait    third-person view of that NPC
+ *   TEAM COMPARE / Tab  two courts side by side (free camera only)
+ *   Esc                 one step back: comparison → third person → selection
+ *
+ * Keys:
  *   Button 1 (key "1"):
  *     - Tap  → cycle through agents in class order: Strike → Vanguard → Support → Strike…
  *     - Hold → cycle to the next agent every CycleInterval seconds while held
@@ -40,12 +47,50 @@ public:
 	ADESpectatorController();
 
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupInputComponent() override;
 	virtual void GetPlayerViewPoint(FVector& OutLocation, FRotator& OutRotation) const override;
 
 	/** Returns the agent currently being observed, or null if camera is off */
+	UFUNCTION(BlueprintPure, Category = "Spectator")
 	ADEAgent* GetObservedCharacter() const { return CurrentTarget; }
+
+	/** Agent picked in the free camera, or null */
+	UFUNCTION(BlueprintPure, Category = "Spectator")
+	ADEAgent* GetSelectedAgent() const { return SelectedAgent.Get(); }
+
+	/** Show an agent's details without leaving the free camera (null clears the selection) */
+	UFUNCTION(BlueprintCallable, Category = "Spectator")
+	void SelectAgent(ADEAgent* Agent);
+
+	/** Third-person view of an agent; it stays selected afterwards */
+	UFUNCTION(BlueprintCallable, Category = "Spectator")
+	void ViewAgent(ADEAgent* Agent);
+
+	/** Open or close the two-court comparison. Opens from the free camera only. */
+	UFUNCTION(BlueprintCallable, Category = "Spectator")
+	void ToggleCompare();
+
+	/** Esc: leave the comparison, else the third-person view, else the selection. False if there was nothing to leave. */
+	UFUNCTION(BlueprintCallable, Category = "Spectator")
+	bool GoBack();
+
+	/** GoBack without the demo's menu above it. */
+	bool CloseTop();
+	void OpenCompare(const ADEMatchManager* Near);
+
+	/** Left click at a viewport position in pixels */
+	UFUNCTION(BlueprintCallable, Category = "Spectator")
+	void ClickAt(FVector2D Pixel);
+
+	/** Court on screen: the viewed agent's, or the one nearest to the free camera */
+	UFUNCTION(BlueprintPure, Category = "Spectator")
+	ADEMatchManager* GetCourt() const;
+
+	UFUNCTION(BlueprintPure, Category = "Spectator")
+	bool IsComparing() const;
+	UDECompareView* GetCompareView() const { return CompareView; }
 
 	/**
 	 * Returns the EnvID of the currently observed agent, or -1 when no agent
@@ -113,6 +158,7 @@ private:
 	void OnSameClassKeyPressed();
 	void OnSpeedUp();
 	void OnSpeedDown();
+	void OnDemoKey(FKey Key);
 
 	void ApplySpectatorSpeed(float NewSpeed);
 
@@ -124,6 +170,9 @@ private:
 	 * Pass the desired observed EnvID; -1 makes ALL widgets visible (camera off).
 	 */
 	void UpdateEnvironmentVisibility(int32 ObservedEnvID);
+
+	/** Agent under a viewport position, by distance on screen (null if none is close) */
+	ADEAgent* FindAgentAt(const FVector2D& Pixel) const;
 	void SwitchToNextClassAgent();
 	void CycleToNextAgent();
 	void DisableCamera();
@@ -143,6 +192,14 @@ private:
 	int32 CurrentAgentIndex      = -1;
 	int32 CurrentClassPhase   = 0;   // 0=Strike, 1=Vanguard, 2=Support (tap cycle order)
 	int32 LockedEnvID         = -1;  // EnvID locked on first Key 1 press; -1 = not yet locked
+	TWeakObjectPtr<ADEAgent> SelectedAgent;
+
+	UPROPERTY()
+	TObjectPtr<UDECompareView> CompareView;
+
+	/** Sees Esc before the editor does; Play In Editor would otherwise stop the session. */
+	TSharedPtr<class FDEEscapeKey> EscapeKey;
+
 	bool bCameraActive    = false;
 	bool bIsKeyHeld       = false;
 	bool bIsCycling       = false;

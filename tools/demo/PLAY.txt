@@ -1,0 +1,27 @@
+Dynamic EQS demo
+================
+
+실행: DEDemo.exe 를 더블클릭하세요. 설치, 언리얼 에디터, Python 이 필요 없습니다.
+"Windows의 PC 보호" 창이 뜨면 서명되지 않은 프로그램이기 때문입니다.
+출처를 확인했다면 "추가 정보" > "실행" 을 누르세요.
+
+  분할 비교          왼쪽 = 사람이 고정한 가중치, 오른쪽 = 학습된 정책이 바꾸는 가중치
+                     왼쪽 막대를 끌어 가중치를 직접 바꿀 수 있습니다
+  8개 환경 동시 구동 위아래 한 쌍이 같은 시작 조건입니다. 누르면 분할 비교로 갑니다
+  자유 관전          WASD 이동, 오른쪽 버튼으로 시점, NPC 클릭으로 선택
+  실험 결과          대조 실험 두 번의 결과와 한계
+
+  Esc 메뉴   R 다시 시작   P 일시정지   F 속도   E EQS 후보 점수   N 다음 경기 쌍
+
+이 데모에서 나오는 경기 점수는 실험 결과가 아닙니다.
+느리면 메뉴에서 그래픽을 "낮음" 으로 바꾸세요.
+로그와 설정은 %LOCALAPPDATA%\DE 에 저장되며, 폴더를 지우면 모두 지워집니다.
+
+
+Run DEDemo.exe. No installer, Unreal Editor or Python needed. The program is not
+signed, so Windows may ask you to confirm: More info > Run anyway.
+
+The split view shows hand-fixed movement weights on the left and weights set
+live by a learned policy on the right, from the same starting conditions.
+Drag a bar on the left to change a fixed weight. The language button is on the
+menu. Scores in this demo are not experiment results.

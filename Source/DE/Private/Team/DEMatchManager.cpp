@@ -403,6 +403,12 @@ void ADEMatchManager::StartMatchTimer()
 		EnvID, MaxMatchDuration, WinScoreThreshold);
 }
 
+float ADEMatchManager::GetClockFraction() const
+{
+	const float Elapsed = GetWorldTimerManager().GetTimerElapsed(MatchConditionTimerHandle);
+	return bMatchActive ? FMath::Clamp(Elapsed, 0.0f, 0.999f) : 0.0f;
+}
+
 void ADEMatchManager::StopMatchTimer()
 {
 	bMatchActive = false;
