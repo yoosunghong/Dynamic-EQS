@@ -46,6 +46,7 @@ public:
 	// --- Ammo Management ---
 
 	void SetConfig(const FDEAttackAbilityConfig& InConfig) { Config = InConfig; CurrentAmmo = Config.MaxAmmo; }
+	float GetRange() const { return Config.Range; }
 
 	bool CanFire() const;
 	int32 GetCurrentAmmo() const { return CurrentAmmo; }

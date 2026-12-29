@@ -13,6 +13,7 @@
 #include "Components/DEScriptedAIComponent.h"
 #include "Core/Subsystems/DERewardSubsystem.h"
 #include "EQS/DynamicEQSExecutor.h"
+#include "AI/EQS/DEStableMovement.h"
 #include "Data/DEAbilityData.h"
 #include "Actors/DECapturePoint.h"
 
@@ -723,10 +724,16 @@ void ADEAgent::PerformTacticalAction()
 	}
 
 	EQSExecutor->SetWeights(FDynamicEQSWeightParameters(CurrentEQSWeights.ToArray()));
-	TOptional<FVector> Result = EQSExecutor->ExecuteQuerySynchronous();
+	const bool bStable = DEStableMovement::IsEnabled();
+	bool bUnchanged = false;
+	TOptional<FVector> Result = bStable ? ChooseStableDestination(*AICtrl, bUnchanged) : EQSExecutor->ExecuteQuerySynchronous();
 	EQSQueryCount++;
 	bLastEQSQuerySucceeded = Result.IsSet();
 	LastMoveRequestResult = -1;
+	if (bUnchanged)
+	{
+		return; // keep walking there, or keep standing here
+	}
 	if (!Result.IsSet())
 	{
 		EQSFallbackCount++;
@@ -760,14 +767,14 @@ void ADEAgent::PerformTacticalAction()
 	// its destination (path complete → idle) because EQS keeps returning the same
 	// nearby optimum and the early return prevents issuing a new MoveTo.
 	constexpr float ScriptedAIRerouteThreshold = 150.0f;
-	if (bIsScriptedAI
+	if (bIsScriptedAI && !bStable
 		&& FVector::Dist(Result.GetValue(), LastEQSTargetLocation) < ScriptedAIRerouteThreshold
 		&& AICtrl->GetMoveStatus() == EPathFollowingStatus::Moving)
 	{
 		return;
 	}
 
-	AICtrl->StopMovement();
+	if (!bStable) AICtrl->StopMovement(); // MoveTo replaces the running move by itself
 	LastEQSTargetLocation = Result.GetValue();
 
 	FAIMoveRequest MoveReq(LastEQSTargetLocation);
@@ -775,6 +782,37 @@ void ADEAgent::PerformTacticalAction()
 	MoveReq.SetUsePathfinding(true);
 	const EPathFollowingRequestResult::Type MoveResult = AICtrl->MoveTo(MoveReq);
 	LastMoveRequestResult = static_cast<int32>(MoveResult);
+}
+
+TOptional<FVector> ADEAgent::ChooseStableDestination(AAIController& AI, bool& bOutUnchanged)
+{
+	EQSExecutor->QueryTemplate = StableQuery ? StableQuery : (StableQuery = DEStableMovement::MakeQuery(EQSExecutor->QueryTemplate));
+
+	TArray<FVector> Places;
+	TArray<float> Scores, Values;
+	TArray<FName> Names;
+	if (!EQSExecutor->ProbeAllItems(CurrentEQSWeights.ToArray(), Places, Scores, Names, Values))
+	{
+		return {};
+	}
+
+	TOptional<FVector> Destination;
+	if (AI.GetMoveStatus() == EPathFollowingStatus::Moving) Destination = LastEQSTargetLocation;
+	int32 Place = INDEX_NONE;
+	const DEStableMovement::EDecision Decision = DEStableMovement::Choose(Places, Scores, GetActorLocation(), Destination, RecentPlaces, Place);
+	if (Decision == DEStableMovement::EDecision::Go)
+	{
+		if (RecentPlaces.Num() >= DEStableMovement::NumRecent) RecentPlaces.RemoveAt(0);
+		RecentPlaces.Add(GetActorLocation());
+		return Places[Place];
+	}
+	if (Decision == DEStableMovement::EDecision::Hold && Destination.IsSet())
+	{
+		AI.StopMovement();
+		LastEQSTargetLocation = GetActorLocation();
+	}
+	bOutUnchanged = true;
+	return LastEQSTargetLocation;
 }
 
 

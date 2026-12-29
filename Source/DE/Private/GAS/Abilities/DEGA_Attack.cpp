@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "GAS/Abilities/DEGA_Attack.h"
+#include "AI/EQS/DECombatSense.h"
 #include "GAS/DEGameplayTags.h"
 #include "GAS/DEAttributeSet.h"
 #include "AbilitySystemComponent.h"
@@ -212,6 +213,17 @@ bool UDEGA_Attack::FireAtTarget(AActor* Target, const FGameplayAbilityActorInfo*
 
 	FVector AimLocation = Target->GetActorLocation();
 	FVector MuzzleLoc = GetMuzzleLocation();
+	if (DECombatSense::IsEnabled())
+	{
+		// The target was picked at eye height. Behind low cover, aim at the part that shows.
+		const FCollisionQueryParams Params(SCENE_QUERY_STAT(DEAim), false, OwnerChar);
+		const FVector Chest = AimLocation + FVector(0, 0, 60);
+		if (OwnerChar->GetWorld()->LineTraceTestByChannel(MuzzleLoc, AimLocation, ECC_Visibility, Params)
+			&& !OwnerChar->GetWorld()->LineTraceTestByChannel(MuzzleLoc, Chest, ECC_Visibility, Params))
+		{
+			AimLocation = Chest;
+		}
+	}
 	FVector FireDirection = (AimLocation - MuzzleLoc).GetSafeNormal();
 
 	// Apply spread
