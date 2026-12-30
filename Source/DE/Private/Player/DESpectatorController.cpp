@@ -3,6 +3,7 @@
 #include "Player/DESpectatorController.h"
 #include "DECompareView.h"
 #include "../Demo/DEDemoDirector.h"
+#include "../Demo/DEDemoSound.h"
 #include "Characters/DEAgent.h"
 #include "Player/DESpectatorHUD.h"
 #include "../UI/SDESpectatorScreen.h"
@@ -152,7 +153,7 @@ void ADESpectatorController::SetupInputComponent()
 
 	if (DEDemo::IsEnabled())
 	{
-		for (const FKey& Key : { EKeys::R, EKeys::P, EKeys::F, EKeys::E, EKeys::G, EKeys::N })
+		for (const FKey& Key : { EKeys::R, EKeys::P, EKeys::F, EKeys::E, EKeys::G, EKeys::N, EKeys::M })
 		{
 			FInputKeyBinding Binding(Key, IE_Pressed);
 			Binding.KeyDelegate.GetDelegateWithKeyForManualSet().BindUObject(this, &ADESpectatorController::OnDemoKey);
@@ -170,6 +171,11 @@ void ADESpectatorController::OnDemoKey(FKey Key)
 {
 	ADEDemoDirector* Demo = ADEDemoDirector::Get(GetWorld());
 	if (!Demo) return;
+	if (Key == EKeys::M)
+	{
+		Demo->ToggleSound();
+		return;
+	}
 	const EDEDemoMode Mode = Demo->GetMode();
 	const bool bMatch = Mode == EDEDemoMode::Compare || Mode == EDEDemoMode::Grid || Mode == EDEDemoMode::Watch;
 	if (!bMatch) return;
@@ -278,6 +284,7 @@ void ADESpectatorController::OnSameClassKeyPressed()
 
 void ADESpectatorController::ClickAt(FVector2D Pixel)
 {
+	const ADEDemoDirector* Demo = ADEDemoDirector::Get(GetWorld());
 	const ADESpectatorHUD* Screen = Cast<ADESpectatorHUD>(GetHUD());
 	const FDEScreenHit Hit = Screen ? Screen->HitTest(Pixel) : FDEScreenHit();
 	switch (Hit.Action)
@@ -293,9 +300,11 @@ void ADESpectatorController::ClickAt(FVector2D Pixel)
 		return;
 	case EDEScreenAction::CompareRole:
 		CompareView->NextRole();
+		if (Demo) Demo->PlaySound(EDESound::Click);
 		return;
 	case EDEScreenAction::ComparePoint:
 		CompareView->TogglePoint(Hit.Value);
+		if (Demo) Demo->PlaySound(EDESound::Click);
 		return;
 	default:
 		break;
@@ -303,7 +312,9 @@ void ADESpectatorController::ClickAt(FVector2D Pixel)
 
 	if (!bCameraActive && !IsComparing())
 	{
-		SelectAgent(FindAgentAt(Pixel));
+		ADEAgent* Agent = FindAgentAt(Pixel);
+		SelectAgent(Agent);
+		if (Demo && Agent) Demo->PlaySound(EDESound::Select);
 	}
 }
 
@@ -693,6 +704,7 @@ void ADESpectatorController::SwitchToAgent(ADEAgent* Agent)
 	SelectedAgent = Agent;
 	bCameraActive = true;
 	Agent->bIsBeingObserved = true;
+	if (const ADEDemoDirector* Demo = ADEDemoDirector::Get(GetWorld())) Demo->PlaySound(EDESound::Select);
 
 	// Lock camera rotation to the agent's current facing direction with a slight downward pitch
 	FixedCameraRotation = Agent->GetActorRotation();
