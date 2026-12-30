@@ -2,6 +2,7 @@
 
 #include "SDEDemoScreen.h"
 #include "DEDemoDirector.h"
+#include "DEDemoSound.h"
 #include "DEGridView.h"
 #include "../Player/DECompareView.h"
 #include "../UI/DEHoloPainter.h"
@@ -113,7 +114,19 @@ FReply SDEDemoScreen::OnMouseButtonDown(const FGeometry& Geometry, const FPointe
 
 FReply SDEDemoScreen::OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event)
 {
-	if (Dragged == INDEX_NONE || !HasMouseCapture()) return FReply::Unhandled();
+	if (Dragged == INDEX_NONE || !HasMouseCapture())
+	{
+		const FRegion* Hit = Find(V2(Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition())));
+		const EAction Action = Hit ? Hit->Action : EAction::None;
+		const int32 Value = Hit ? Hit->Value : 0;
+		if (Action != HoverAction || Value != HoverValue)
+		{
+			HoverAction = Action;
+			HoverValue = Value;
+			if (Action != EAction::None && Director.IsValid()) Director->PlaySound(EDESound::Hover);
+		}
+		return FReply::Unhandled();
+	}
 	Drag(V2(Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition())));
 	return FReply::Handled();
 }
@@ -153,6 +166,7 @@ bool SDEDemoScreen::Do(EAction Action, int32 Value)
 	case EAction::Weights:    Director->CycleFixedWeights(); return true;
 	case EAction::Candidates: Director->ToggleCandidates(); return true;
 	case EAction::Pair:       Director->ShowPair(Value); return true;
+	case EAction::Sound:      Director->ToggleSound(); return true;
 	default:                  return false;
 	}
 }
@@ -293,10 +307,11 @@ void SDEDemoScreen::DrawMenu(FDEHoloPainter& P, const V2& Size, float Unit) cons
 	P.Next();
 	const TCHAR* Tiers[] = { T(TEXT("쉬움"), TEXT("Easy")), T(TEXT("보통"), TEXT("Normal")), T(TEXT("어려움"), TEXT("Hard")), T(TEXT("전문가"), TEXT("Expert")) };
 	const TCHAR* Levels[] = { T(TEXT("낮음"), TEXT("Low")), T(TEXT("보통"), TEXT("Medium")), T(TEXT("높음"), TEXT("High")) };
-	Button(P, 120, 866, 222, 42, FString::Printf(TEXT("%s: %s"), T(TEXT("상대 난이도"), TEXT("Opponent")), Tiers[Director->GetTier()]), nullptr, EAction::Tier);
-	Button(P, 354, 866, 178, 42, FString::Printf(TEXT("%s: %s"), T(TEXT("그래픽"), TEXT("Graphics")), Levels[Director->GetQuality()]), nullptr, EAction::Quality);
-	Button(P, 544, 866, 120, 42, Director->IsKorean() ? TEXT("English") : TEXT("한국어"), nullptr, EAction::Language);
-	Button(P, 676, 866, 120, 42, T(TEXT("종료"), TEXT("Quit")), nullptr, EAction::Quit);
+	Button(P, 120, 866, 206, 42, FString::Printf(TEXT("%s: %s"), T(TEXT("상대 난이도"), TEXT("Opponent")), Tiers[Director->GetTier()]), nullptr, EAction::Tier);
+	Button(P, 336, 866, 162, 42, FString::Printf(TEXT("%s: %s"), T(TEXT("그래픽"), TEXT("Graphics")), Levels[Director->GetQuality()]), nullptr, EAction::Quality);
+	Button(P, 508, 866, 116, 42, Director->IsSoundOn() ? T(TEXT("소리: 켬"), TEXT("Sound: on")) : T(TEXT("소리: 끔"), TEXT("Sound: off")), nullptr, EAction::Sound);
+	Button(P, 634, 866, 86, 42, Director->IsKorean() ? TEXT("English") : TEXT("한국어"), nullptr, EAction::Language);
+	Button(P, 730, 866, 76, 42, T(TEXT("종료"), TEXT("Quit")), nullptr, EAction::Quit);
 	P.Text(122, 934, T(TEXT("난이도는 다음 경기부터 적용됩니다. 이 데모의 경기 점수는 실험 결과가 아닙니다."),
 		TEXT("Difficulty applies from the next match. Scores in this demo are not experiment results.")), 15, Muted, EFont::Regular);
 	if (!Director->IsPolicyReady())
@@ -575,7 +590,7 @@ void SDEDemoScreen::DrawHelp(FDEHoloPainter& P, const V2& Size, float Unit) cons
 		{ nullptr, T(TEXT("공통"), TEXT("Everywhere")) },
 		{ TEXT("Esc"), T(TEXT("한 단계 뒤로, 메뉴로"), TEXT("Step back, then the menu")) },
 		{ TEXT("R"), T(TEXT("경기 다시 시작 (8개 환경 화면에서는 모두)"), TEXT("Restart the match (all of them on the overview)")) },
-		{ TEXT("P / F"), T(TEXT("일시정지 / 속도 1배·2배"), TEXT("Pause / speed 1x or 2x")) },
+		{ TEXT("P / F / M"), T(TEXT("일시정지 / 속도 1배·2배 / 소리 켬·끔"), TEXT("Pause / speed 1x or 2x / sound on or off")) },
 		{ nullptr, T(TEXT("분할 비교"), TEXT("Split comparison")) },
 		{ TEXT("LMB"), T(TEXT("왼쪽 막대 끌기: 수동 가중치 바꾸기. 역할 이름: 보는 역할. A~E: 그 거점 보기"), TEXT("Drag a left bar: change a fixed weight. Role name: next role. A to E: watch that point")) },
 		{ TEXT("G"), T(TEXT("왼쪽 가중치: 사람이 정한 값(H) / 정책 평균(M)"), TEXT("Left weights: hand-set (H) or policy average (M)")) },

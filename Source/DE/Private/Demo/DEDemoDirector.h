@@ -13,6 +13,7 @@ class ADEMatchManager;
 class ADEScholaEnvironment;
 class ADESpectatorController;
 class SDEDemoScreen;
+class UDEDemoSound;
 class UDEGridView;
 class UNNEModelData;
 
@@ -23,6 +24,7 @@ namespace DEDemo
 	const TCHAR* const Map = TEXT("/Game/Game/Maps/Training/Skyreach_5v5");
 }
 
+enum class EDESound : uint8;
 enum class EDEDemoMode : uint8 { Menu, Compare, Grid, Watch, Results, Help };
 
 /** The fixed weights on the hand-set side. */
@@ -98,11 +100,17 @@ public:
 	bool IsPolicyReady() const { return Policy.IsReady(); }
 
 	bool AreCandidatesShown() const { return bShowCandidates; }
-	void ToggleCandidates() { bShowCandidates = !bShowCandidates; }
+	void ToggleCandidates();
 	const FDEDemoCandidates& GetCandidates(int32 Side) const { return Candidates[Side]; }
 
 	bool IsKorean() const { return bKorean; }
-	void ToggleLanguage() { bKorean = !bKorean; }
+	void ToggleLanguage();
+
+	// ---- Sound ----
+	/** An interface sound. */
+	void PlaySound(EDESound Sound) const;
+	void ToggleSound();
+	bool IsSoundOn() const;
 
 private:
 	struct FCourt
@@ -136,6 +144,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UDEGridView> Grid;
+
+	UPROPERTY()
+	TObjectPtr<UDEDemoSound> Sound;
 
 	FDEDemoPolicy Policy;
 	TSharedPtr<SDEDemoScreen> Screen;

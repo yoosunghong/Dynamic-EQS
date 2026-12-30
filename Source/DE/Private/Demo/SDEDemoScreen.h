@@ -17,7 +17,7 @@ class FDEHoloPainter;
 class SDEDemoScreen : public SLeafWidget
 {
 public:
-	enum class EAction : uint8 { None, Mode, Quit, Restart, Pause, Speed, Tier, Quality, Language, Weights, Candidates, Pair, Slider };
+	enum class EAction : uint8 { None, Mode, Quit, Restart, Pause, Speed, Tier, Quality, Language, Weights, Candidates, Pair, Sound, Slider };
 
 	SLATE_BEGIN_ARGS(SDEDemoScreen) {}
 		SLATE_ARGUMENT(TWeakObjectPtr<ADEDemoDirector>, Director)
@@ -72,4 +72,7 @@ private:
 	mutable FVector2f Cursor = FVector2f(-1, -1);
 	mutable float PixelScale = 1.f;
 	int32 Dragged = INDEX_NONE;
+	/** Control under the cursor at the last mouse move. */
+	EAction HoverAction = EAction::None;
+	int32 HoverValue = 0;
 };

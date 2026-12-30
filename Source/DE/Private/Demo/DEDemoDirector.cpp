@@ -1,9 +1,11 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "DEDemoDirector.h"
+#include "DEDemoSound.h"
 #include "DEGridView.h"
 #include "SDEDemoScreen.h"
 #include "../Player/DECompareView.h"
+#include "AudioMixerBlueprintLibrary.h"
 #include "Characters/DEAgent.h"
 #include "Components/DEScriptedAIComponent.h"
 #include "EQS/DynamicEQSExecutor.h"
@@ -91,6 +93,8 @@ void ADEDemoDirector::BeginPlay()
 {
 	Super::BeginPlay();
 	Grid = NewObject<UDEGridView>(this);
+	Sound = NewObject<UDEDemoSound>(this);
+	Sound->Open(this);
 	bKorean = FPlatformMisc::GetDefaultLocale().StartsWith(TEXT("ko")) && !FParse::Param(FCommandLine::Get(), TEXT("DemoEnglish"));
 	if (!Policy.Load(Models))
 	{
@@ -125,6 +129,7 @@ void ADEDemoDirector::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	Dump.Reset();
 	if (Grid) Grid->Close();
+	if (Sound) Sound->Close();
 	UGameViewportClient* Viewport = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
 	if (Screen && Viewport) Viewport->RemoveViewportWidgetContent(Screen.ToSharedRef());
 	Screen.Reset();
@@ -197,6 +202,7 @@ void ADEDemoDirector::StartPair(int32 InPair)
 		Court.bPlaying = Court.Observations.Num() > 0;
 	}
 	++P.Game;
+	Sound->MatchStarted(InPair);
 }
 
 void ADEDemoDirector::StepCourt(int32 Index)
@@ -238,6 +244,7 @@ void ADEDemoDirector::StepCourt(int32 Index)
 
 void ADEDemoDirector::Restart()
 {
+	PlaySound(EDESound::Click);
 	for (int32 i = 0; i < NumPairs; ++i)
 	{
 		if ((Mode == EDEDemoMode::Grid || i == Pair) && Courts.Num() == NumCourts) StartPair(i);
@@ -290,6 +297,7 @@ void ADEDemoDirector::Tick(float DeltaTime)
 		UpdateMenuCamera(DeltaTime);
 	}
 	if (Grid->IsOpen()) Grid->Update();
+	Sound->Update();
 	if (!TourFolder.IsEmpty()) RunTour(DeltaTime);
 }
 
@@ -334,7 +342,9 @@ void ADEDemoDirector::SetMode(EDEDemoMode NewMode)
 	ADESpectatorController* Controller = GetController();
 	if (!Controller) return;
 
-	if (IsPaused()) TogglePause();
+	if (NewMode != Mode) PlaySound(NewMode == EDEDemoMode::Menu ? EDESound::Back : EDESound::Open);
+	else if (Mode != EDEDemoMode::Menu) PlaySound(EDESound::Click);
+	if (IsPaused()) UGameplayStatics::SetGamePaused(this, false);
 	const bool bFromMenu = Mode != EDEDemoMode::Compare && Mode != EDEDemoMode::Grid && Mode != EDEDemoMode::Watch;
 	while (Controller->CloseTop()) {}
 	Grid->Close();
@@ -385,7 +395,11 @@ void ADEDemoDirector::Back()
 {
 	ADESpectatorController* Controller = GetController();
 	if (Mode == EDEDemoMode::Menu || !Controller) return;
-	if (Mode == EDEDemoMode::Watch && Controller->CloseTop()) return;
+	if (Mode == EDEDemoMode::Watch && Controller->CloseTop())
+	{
+		PlaySound(EDESound::Back);
+		return;
+	}
 	SetMode(EDEDemoMode::Menu);
 }
 
@@ -411,6 +425,7 @@ void ADEDemoDirector::UpdateMenuCamera(float DeltaTime)
 void ADEDemoDirector::TogglePause()
 {
 	UGameplayStatics::SetGamePaused(this, !IsPaused());
+	PlaySound(IsPaused() ? EDESound::Off : EDESound::On);
 }
 
 bool ADEDemoDirector::IsPaused() const
@@ -422,21 +437,51 @@ void ADEDemoDirector::CycleSpeed()
 {
 	Speed = Speed == 1 ? 2 : 1;
 	UGameplayStatics::SetGlobalTimeDilation(this, Speed);
+	PlaySound(Speed > 1 ? EDESound::On : EDESound::Off);
 }
 
 void ADEDemoDirector::CycleTier()
 {
 	Tier = (Tier + 1) % 4;
+	PlaySound(EDESound::Click);
 }
 
 void ADEDemoDirector::CycleQuality()
 {
 	Quality = (Quality + 1) % 3;
+	PlaySound(EDESound::Click);
 	if (UGameUserSettings* Settings = GEngine->GetGameUserSettings())
 	{
 		Settings->SetOverallScalabilityLevel(Quality);
 		Settings->ApplySettings(false);
 	}
+}
+
+void ADEDemoDirector::ToggleCandidates()
+{
+	bShowCandidates = !bShowCandidates;
+	PlaySound(bShowCandidates ? EDESound::On : EDESound::Off);
+}
+
+void ADEDemoDirector::ToggleLanguage()
+{
+	bKorean = !bKorean;
+	PlaySound(EDESound::Click);
+}
+
+void ADEDemoDirector::PlaySound(EDESound Which) const
+{
+	if (Sound) Sound->Play(Which);
+}
+
+void ADEDemoDirector::ToggleSound()
+{
+	Sound->Toggle();
+}
+
+bool ADEDemoDirector::IsSoundOn() const
+{
+	return Sound && Sound->IsOn();
 }
 
 // ---------------------------------------------------------------------------
@@ -462,13 +507,16 @@ void ADEDemoDirector::CycleFixedWeights()
 {
 	Fixed = Fixed == EDEFixedWeights::HandSet ? EDEFixedWeights::Mean : EDEFixedWeights::HandSet;
 	ApplyFixedWeights();
+	PlaySound(EDESound::Click);
 }
 
 void ADEDemoDirector::SetFixedWeight(int32 Class, int32 Index, float Value)
 {
 	if (Class < 0 || Class >= FDEDemoPolicy::NumRoles || !FixedWeights[Class].IsValidIndex(Index)) return;
 	Fixed = EDEFixedWeights::Custom;
-	FixedWeights[Class][Index] = FMath::Clamp(Value, -1.f, 1.f);
+	Value = FMath::Clamp(Value, -1.f, 1.f);
+	if (FixedWeights[Class][Index] != Value) PlaySound(EDESound::Tick);
+	FixedWeights[Class][Index] = Value;
 	// Shown at once; the next step sends it to the court.
 	if (ADEMatchManager* Court = GetCourt(Pair * 2))
 	{
@@ -546,6 +594,8 @@ bool ADEDemoDirector::CheckInput(TFunctionRef<void(const FString&)> Report)
 		{ TEXT("click controls"), [&] { Open(EDEDemoMode::Help); }, [&] { return Mode == EDEDemoMode::Help; } },
 		{ TEXT("click back to menu"), [&] { Open(EDEDemoMode::Menu); }, [&] { return Mode == EDEDemoMode::Menu; } },
 		{ TEXT("click difficulty"), [&] { Click(EAct::Tier); }, [&] { return Tier == 0; } },
+		{ TEXT("click sound off"), [&] { Click(EAct::Sound); }, [&] { return !IsSoundOn(); } },
+		{ TEXT("M sound on"), [&] { Key(EKeys::M); }, [&] { return IsSoundOn(); } },
 		{ TEXT("click language"), [&] { CheckedGame = bKorean; Click(EAct::Language); }, [&] { return bKorean != static_cast<bool>(CheckedGame); } },
 		{ TEXT("click language back"), [&] { Click(EAct::Language); }, [&] { return bKorean == static_cast<bool>(CheckedGame); } } };
 
@@ -618,17 +668,25 @@ void ADEDemoDirector::RunTour(float DeltaTime)
 	{
 		if (TourStep >= static_cast<int32>(UE_ARRAY_COUNT(Stops)))
 		{
+			for (int32 i = 0; i < static_cast<int32>(EDESound::Num); ++i)
+			{
+				const EDESound Which = static_cast<EDESound>(i);
+				Report(FString::Printf(TEXT("sound %s played %d"), UDEDemoSound::NameOf(Which), Sound->GetCount(Which)));
+			}
 			Report(TEXT("DONE"));
 			TourFolder.Reset();
 			UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
 			return;
 		}
+		const bool bLastStop = TourStep == UE_ARRAY_COUNT(Stops) - 1;
 		if (TourStep == 0) Report(FString::Printf(TEXT("policy ready %d, step %.3f s, quality %d"), Policy.IsReady(), StepInterval, Quality));
 		SetMode(Stops[TourStep].Mode);
 		if (TourStep == 3)
 		{
 			if (const ADEMatchManager* Court = GetCourt(Pair * 2 + 1)) GetController()->ViewAgent(Court->GetTeamAgents(1)[0]);
 		}
+		// What the visitor would hear, next to the picture. The last stop only waits for the matches to end.
+		if (!bLastStop) UAudioMixerBlueprintLibrary::StartRecordingOutput(this, Stops[TourStep].Seconds);
 		TourMark = Now;
 		TourFrames = 0;
 		return;
@@ -645,6 +703,7 @@ void ADEDemoDirector::RunTour(float DeltaTime)
 
 	Report(FString::Printf(TEXT("%s: %.1f fps over %.0f s"), Stop.Name, TourFrames / (Now - TourMark), Now - TourMark));
 	if (bLast) Report(bAllReplayed ? TEXT("every pair finished and started again") : TEXT("NOT every pair finished"));
+	if (!bLast) UAudioMixerBlueprintLibrary::StopRecordingOutput(this, EAudioRecordingExportType::WavFile, Stop.Name, FPaths::ConvertRelativePathToFull(TourFolder));
 	FScreenshotRequest::RequestScreenshot(TourFolder / Stop.Name + TEXT(".png"), true, false);
 	++TourStep;
 	TourMark = 0.0;

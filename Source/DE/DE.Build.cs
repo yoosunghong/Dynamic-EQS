@@ -43,6 +43,7 @@ public class DE : ModuleRules
         {
             "GameplayTasks",
             "EngineSettings",
+            "AudioMixer",
         });
 
         // Add Public directory to include paths
