@@ -483,6 +483,16 @@ protected:
 	bool  bLastEQSQuerySucceeded = false;
 	/** EPathFollowingRequestResult of the last MoveTo (-1 = no request issued). */
 	int32 LastMoveRequestResult = -1;
+
+	/** DEStableMovement: the next destination. bOutUnchanged: carry on walking or standing as now. */
+	TOptional<FVector> ChooseStableDestination(AAIController& AI, bool& bOutUnchanged);
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UEnvQuery> StableQuery;
+
+	/** Where the last destinations were chosen, oldest first. */
+	TArray<FVector> RecentPlaces;
+
 	int32 ScriptedAIDiagCount = 0;
 	int32 TrainingAbilityDiagCount = 0;
 

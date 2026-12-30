@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "AI/EQS/DEEQSContext.h"
+#include "AI/EQS/DECombatSense.h"
 #include "EnvironmentQuery/EnvQueryTypes.h"
 #include "EnvironmentQuery/Items/EnvQueryItemType_Point.h"
 #include "AIController.h"
@@ -63,6 +64,13 @@ void UEnvQueryContext_DEEnemies::ProvideContext(FEnvQueryInstance& QueryInstance
 	const int32 MyTeamID = DEChar->GetTeamID_Implementation();
 	const int32 MyEnvID = DEChar->GetEnvID_Implementation();
 	TArray<FVector> EnemyPositions;
+
+	if (DECombatSense::IsEnabled())
+	{
+		DECombatSense::GetKnownEnemies(*DEChar, EnemyPositions);
+		UEnvQueryItemType_Point::SetContextHelper(ContextData, EnemyPositions);
+		return;
+	}
 
 	UAIPerceptionComponent* PerceptionComp = AIC ? AIC->GetAIPerceptionComponent() : nullptr;
 	if (PerceptionComp)

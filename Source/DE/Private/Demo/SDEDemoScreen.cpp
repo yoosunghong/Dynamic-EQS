@@ -22,7 +22,7 @@ using V2 = FVector2f;
 namespace
 {
 	// The left weight tracks of SDESpectatorScreen::DrawCompare, in its 1663 x 945 space.
-	constexpr float TrackX = 207, TrackY = 676, TrackW = 465, TrackPitch = 33.4f;
+	constexpr float WeightTrackX = 207, TrackY = 676, TrackW = 465, TrackPitch = 33.4f;
 
 	FString Clock(const ADEMatchManager* Court)
 	{
@@ -379,11 +379,11 @@ void SDEDemoScreen::DrawCompare(FDEHoloPainter& P, const V2& Size) const
 	for (int32 i = 0; i < 7; ++i)
 	{
 		const float Y = TrackY + i * TrackPitch;
-		if (Hovered(P, TrackX - 10, Y - 14, TrackW + 20, 28) || Dragged == i)
+		if (Hovered(P, WeightTrackX - 10, Y - 14, TrackW + 20, 28) || Dragged == i)
 		{
-			P.Outline(FDEHoloPainter::Rect(TrackX - 8, Y - 13, TrackW + 16, 26), Gold, 1.2f, 4.f);
+			P.Outline(FDEHoloPainter::Rect(WeightTrackX - 8, Y - 13, TrackW + 16, 26), Gold, 1.2f, 4.f);
 		}
-		Region(P, TrackX - 10, Y - 14, TrackW + 20, 28, EAction::Slider, i);
+		Region(P, WeightTrackX - 10, Y - 14, TrackW + 20, 28, EAction::Slider, i);
 	}
 	P.Text(440, 648, T(TEXT("막대를 끌면 왼쪽 팀의 이 역할 가중치가 바로 바뀝니다"), TEXT("Drag a bar to change this role's weights on the left")), 13, Gold, EFont::Regular, 0.5f);
 	Toolbar(P, 921, 21, 831);
